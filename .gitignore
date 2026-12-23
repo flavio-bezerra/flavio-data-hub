@@ -23,6 +23,16 @@ playwright-report
 entrega/
 *.local
 
+# Listas e lotes privados: mantenha em .local/convidados/. Só modelos fictícios no Git.
+*.[cC][sS][vV]
+*.[tT][sS][vV]
+*.[xX][lL][sS]*
+*.[oO][dD][sS]
+!/modelos/convidados/modelo-convidados.csv
+!/modelos/convidados/exemplo-convidados.csv
+!/modelos/whatsapp/exemplo-envio.csv
+!/modelos/whatsapp/exemplo-retorno.csv
+
 # Configurações e credenciais privadas nunca entram no Git.
 /casamento-private/
 /server/config.private.php

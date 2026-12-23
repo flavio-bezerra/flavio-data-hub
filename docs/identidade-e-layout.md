@@ -66,7 +66,7 @@ public/rebranding/casal-celebracao.webp e casal-juntos.webp são fotos reais pes
 | Nossa história / NossaHistoria.tsx | historia-pintura.webp; fotos à esquerda, texto à direita | Coluna branca opaca para texto e citação; fotos permanecem sobre pintura |
 | O nosso dia / Evento.tsx | programa-pintura.webp: orquídeas e violetas à esquerda; horários centro-direita | Folha branca para título, data, programa e informação de endereço |
 | Para nossos convidados / Orientacoes.tsx | orientacoes-pintura.webp: violetas e folhagens nas margens | Cabeçalho e lista de definições sobre branco; perguntas sempre visíveis |
-| Com carinho / Presentes.tsx | presentes-pintura.webp: orquídeas nas laterais | Folha branca para introdução, itens e valores; pagamento desabilitado |
+| Com carinho / Presentes.tsx | presentes-pintura.webp: orquídeas nas laterais | Folha branca para introdução, itens e valores; disponibilidade conforme integração |
 | Esperamos você / ConviteDePresenca.tsx | presenca-pintura.webp: copos-de-leite completos e folhagens | Superfície branca para título, texto, avisos e formulário |
 | Rodapé / Rodape.tsx | Branco, monograma original, nomes Sloop, data/cidade e retorno ao início | Branco limpo |
 
@@ -84,7 +84,7 @@ Respeitar prefers-reduced-motion. Texto permanece visível sem execução de ani
 
 ## Conteúdo funcional e privacidade
 
-RSVP continua demonstrativo: código demonstracao abre /convite/demonstracao; dados fictícios e nenhum envio real de confirmação. Presentes são ilustrativos, sem pagamento. Não remover esses avisos para melhorar estética. Convites reais, famílias e credenciais não entram em Git nem no bundle público. Pendências factuais continuam explícitas até aprovação.
+O fluxo principal utiliza login, vínculo e comprovante familiar. O catálogo representa contribuições simbólicas com checkout integrado; confirmação financeira depende do provedor. Use avisos fictícios apenas em simulação. O caderno administrativo preserva monograma e cores com navegação própria, tipografia funcional e contraste em superfícies claras. Consulte [UX](../agents/ux.md). Convites reais, famílias e credenciais não entram em Git nem no bundle público. Pendências factuais continuam explícitas até aprovação.
 
 ## Arquivos e manutenção
 

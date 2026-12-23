@@ -1,4 +1,6 @@
-# Estado da integração Vercel → HostGator → MySQL
+# Histórico de integração Vercel → HostGator → MySQL
+
+> Evidências por data. Não representam o estado atual dos serviços ou permissões para executar ações externas. Para o caderno consulte [estado atual](estado-atual.md), [arquitetura](arquitetura.md) e [homologação](homologacao-logistica-e-comunicados.md).
 
 ## Resultado confirmado
 Em 13/11/2026, os testes diretos na HostGator e pela Vercel retornaram HTTP 200 e:

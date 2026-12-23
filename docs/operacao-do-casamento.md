@@ -1,0 +1,11 @@
+# Operação da festa e contingência
+
+**Organização → Hotéis e transporte → Viagens e recepção**. Trabalhe com horários de Brasília. Cadastre somente partidas confirmadas, com um ponto e um trecho por viagem. Para uma rota que passe pelos dois hotéis com o mesmo veículo, distribua previamente a lotação entre as duas listas: o limite é por viagem cadastrada, não por veículo físico. Sem planejamento de lugares por ponto, mantenha as viagens privadas.
+
+1. Filtre as intenções e confira ponto, ida/volta e exceções por integrante. Crie a partida privada; inclua só confirmados compatíveis. Quem escolheu ambos os trechos precisa de duas alocações independentes.
+2. Confira capacidade, nomes e horários. Divulgar libera em Meu convite, sem enviar mensagens. O envio exige aprovação separada. Para mover um passageiro, oculte, retire e inclua na nova viagem antes de divulgar de novo. Para horário incorreto, mantenha a viagem antiga oculta e vazia e crie outra.
+3. Após alterações de presença, nome, responsável, ponto ou transporte, confira novamente as listas. Uma mudança incompatível libera o lugar, inclusive em viagem já divulgada. A reconfirmação não recompõe lugares automaticamente. Avise pessoalmente quem teve mudança relevante.
+4. Atualize a página e exporte a lista de embarque por viagem. Entregue somente a lista pertinente ao responsável autorizado. Em recepção, pesquise por nome, família ou número de mesa. O operador é administrador e enxerga mesas privadas; não compartilhe sua conta com fornecedor. Confira a pessoa e marque Chegou. Corrija com Desfazer. A chegada não altera o RSVP.
+5. Em falha de conexão, use a última cópia conferida com hora da extração anotada; mantenha um responsável pela reconciliação. Verifique divergências antes de registrar. Recolha as cópias e elimine os arquivos auxiliares após a finalidade.
+
+**Limites:** sem perfil separado de fornecedor, sincronização offline ou lista de espera automática. Combine diretamente necessidades de acessibilidade ou alimentação em canal reservado até definir responsáveis, consentimento, finalidade e descarte. Registre apenas a necessidade operacional indispensável, fora de campanhas, observações gerais, IA e CSV de recepção.

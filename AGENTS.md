@@ -1,6 +1,19 @@
 # Victória & Flávio — orientações do projeto
 
-Leia docs/estrutura-e-regras.md, docs/desenvolvimento-hibrido.md, docs/identidade-e-layout.md e os guias em agents/ antes de trabalhar.
+**Sua tarefa é montar a lista de convidados?** Leia [o guia de decisão](agents/lista-de-convidados.md), [o contrato CSV](docs/instrucoes-ia-lista.md) e [os modelos](modelos/README.md). Peça ao casal os dados privados e a versão anterior, se houver. Entregue a lista e as dúvidas em particular, sem alterar o repositório. Para distribuição autorizada de um lote já emitido, use [o guia de envio](WHATSAPP_AGENT.md). Para desenvolvimento, siga abaixo.
+
+Comece por [estado atual](docs/estado-atual.md) e [mapa por tarefa](docs/mapa-do-projeto.md). Siga o guia de domínio indicado e [regras](agents/regras-de-negocio.md). Use docs/desenvolvimento-hibrido.md na troca de máquina. Notas de protótipo e testes datados são histórico, não especificações. Em divergência, identifique o comportamento executável, explique a diferença e confirme a intenção com o casal.
+
+| Mudança | Leitura de apoio | Prova mínima |
+|---|---|---|
+| Interface | agents/frontend.md, agents/ux.md, docs/identidade-e-layout.md | celular, teclado, erro e recuperação |
+| Convite e painel | docs/ciclo-de-vida-do-convite.md, docs/administracao.md | confirmado, recusado e invalidado |
+| API, SQL, envio | agents/backend.md, agents/banco-de-dados.md, docs/contratos-api.md | permissões, concorrência, simulação e plano de ensaio |
+| Jornada 008 e campanhas | [agente de comunicação](agents/comunicacao.md), [manual](docs/processos-da-organizacao.md) | ativação sem RSVP, retomada, fila sem SMTP, van e check-in |
+| Distribuição 009 | [CSV de entrada](docs/instrucoes-ia-lista.md), [contrato de lote](docs/distribuicao-whatsapp.md), [agente de envio](WHATSAPP_AGENT.md) | separar cadastro por pessoa de emissão por família e retorno por lote |
+| Entrega | agents/testes.md, agents/publicacao.md | separar executado, pendente e alteração externa |
+
+Ao mudar uma regra, atualize o guia de domínio e um cenário de regressão na mesma entrega. Descreva nas notas finais o que ficou apenas local.
 
 ## Fluxo de trabalho
 Inspecione os arquivos necessários e apresente um plano com caminhos exatos. Aguarde autorização textual antes de editar. Preserve mudanças de outras pessoas. Valide build, TypeScript, lint e experiência móvel antes da entrega. Registre separadamente verificações aprovadas, falhas existentes e pendências.
@@ -17,7 +30,7 @@ Desenvolva com convidados fictícios. Identifique claramente demonstrações, pa
 ## Publicação
 Leia agents/publicacao.md. O workflow de FTP publica automaticamente após push na main e mantém workflow_dispatch. Cada push autorizado na main é também autorização de publicação da versão enviada. Use Git direto quando permitido no ambiente; Databricks é a alternativa validada para ambientes restritos. Nessa alternativa, entregue o projeto completo via bundle isolado e prepare a pasta Git com notebooks/preparar-pasta-git.py; use acao=publicar_git no notebook para commit/push autorizado, em serverless ambiente 5+, com credenciais gerenciadas pelo Databricks. Leia docs/entrega-databricks.md. A aprovação visual e os testes locais antecedem a publicação na HostGator. Registre separadamente upload do bundle, aplicação na pasta Git e push confirmado.
 
-## Identidade vigente — 11/11/2026
-Jardim em aquarela aprovado: seis pinturas próprias, copos-de-leite, orquídeas/violetas, azul/verde nas margens e boxes brancos 100% opacos; abertura mobile sem fundos nos pequenos boxes, conteúdo e controles opacos. Texto da abertura mobile elevado sem deslocar a pintura (refino posterior ao convite aprovado). Sloop Script Three nos nomes/títulos/rodapé, EB Garamond local no corpo/data. V & F original preservado em PNG; fotos reais mantidas. Informação prática e controles ficam sobre branco, sem cards de aplicativo. Leia docs/identidade-e-layout.md (manual consolidado) e docs/origem-botanica.md. Herbário, Italianno, Aphrodite e faixas repetidas são históricos, não instruções vigentes. Licenças informadas pelo usuário, sem auditoria independente. Design aprovado não autoriza push/deploy: esta entrega de acabamento é local e precisa conferência visual. Acervo em public ainda requer revisão antes de publicação, sem mover arquivos automaticamente.
+## Acabamento da página pública
+Seis pinturas próprias, controles opacos, V & F original e fotos reais. Consulte docs/origem-botanica.md. Herbário e fontes antigas são históricos. A área de organização tem navegação e densidade próprias.
 
 Artes mobile vigentes: seis recomposições em V aberto para cima, branco central profundo e aquarela nas laterais, sem blur/desvanecimento ou corte horizontal. Ver docs/identidade-e-layout.md.

@@ -1,4 +1,6 @@
-# Site de casamento de Victória & Flávio
+# Histórico do protótipo · Victória & Flávio
+
+> Documento de origem. Os requisitos e pendências abaixo descrevem a primeira demonstração. Para desenvolvimento atual, use [estado](estado-atual.md), [mapa](mapa-do-projeto.md), [regras vigentes](../agents/regras-de-negocio.md) e [arquitetura](arquitetura.md). O portal já inclui RSVP autenticado, painel e integração de pagamento. A identidade é Jardim em aquarela e o prazo é configurável.
 
 ## Escopo aprovado
 Página principal com abertura, história, local/horários, orientações, presentes simbólicos e presença. Identidade clássica do convite preservada. RSVP por família/grupo com confirmação individual. Desenvolvimento e validação local antes da publicação.

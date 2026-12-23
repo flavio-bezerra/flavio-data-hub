@@ -48,7 +48,7 @@ npm run build
 
 Os três comandos precisam terminar com exit 0. Registre warnings separadamente: na validação do refinamento botânico houve 0 erros e 7 warnings Fast Refresh de componentes shadcn, além do aviso de Browserslist antigo. Isso não equivale a ausência de dívida técnica.
 
-Teste a página principal e /convite/demonstracao, navegação por âncora, menu móvel, resposta parcial/completa e retorno ao site. Verifique 320px, celular e desktop, imagens, foco e movimento reduzido. Critérios visuais estão em identidade-e-layout.md. Build aprovado não comprova renderização no navegador nem publicação.
+Teste a página principal, `/acesso`, `/meu-convite` e `/administracao` com o simulador de convites. Confira âncoras, menu móvel, resposta, reconfirmação e retorno ao site. Veja [cenários](../agents/testes.md). Verifique 320px, celular e desktop, imagens, foco e movimento reduzido. Critérios visuais estão em identidade-e-layout.md. Build aprovado não comprova renderização no navegador nem publicação.
 
 ## Trocar de máquina e incorporar contribuições
 
@@ -86,4 +86,4 @@ Em 10/11/2026, o refinamento botânico teve push confirmado em 55d6a0d74bd5b1461
 
 ## Mapa de documentação
 
-README.md: entrada rápida. AGENTS.md: contrato dos agentes. estrutura-e-regras.md: produto e regras. identidade-e-layout.md: identidade e critérios visuais. entrega-databricks.md: procedimento de transporte/publicação. origem-botanica.md: licença dos assets. agents/: guias resumidos por especialidade.
+README.md: entrada rápida. AGENTS.md: contrato dos agentes. [estado-atual.md](estado-atual.md) e [mapa-do-projeto.md](mapa-do-projeto.md): produto e regras. estrutura-e-regras.md é histórico. identidade-e-layout.md: identidade e critérios visuais. entrega-databricks.md: procedimento de transporte/publicação. origem-botanica.md: licença dos assets. agents/: guias resumidos por especialidade.

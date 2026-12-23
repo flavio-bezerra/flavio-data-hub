@@ -2,12 +2,18 @@
 
 # Autenticação e cadastro por convite
 
-## Estado — 16/11/2026
+## Implementação atual
+
+A conta entra por `/acesso` ou pelo chat. A vinculação explícita ocorre em `/meu-convite`. A organização tem painel próprio com importação, fichas, transferência, histórico, mesas e comunicação. A confirmação é por integrante, com protocolo familiar. Para mudanças leia [ciclo do convite](ciclo-de-vida-do-convite.md), [API](contratos-api.md) e [estado atual](estado-atual.md). Verifique o ambiente e os provedores separadamente.
+
+## Histórico da primeira implementação — 16/11/2026
+
+> Os parágrafos e procedimentos datados abaixo descrevem aquela versão, não a configuração vigente.
 Implementação local parcial: núcleo PHP privado e telas /acesso criados. Migração NÃO executada; nenhuma conta real criada. Cadastro permanece desligado por registration_enabled=false e ausência de configuração privada. Frontend/RSVP existente permanece demonstrativo.
 
 Código implementado: login por senha, hash nativo, sessões HttpOnly/SameSite, CSRF/origem, Google verifyIdToken + nonce/sub, verificação/recuperação por link de uso único, invalidando sessões ao trocar senha. Bootstrap CLI só para conta já verificada e banco sem administradores, email exclusivamente em configuração privada. Backend de vínculo atômico/consulta por responsável/confirmação por revision e prazo. Formulário /acesso com Google GIS, e-mail/senha, cadastro/verificação/recuperação; recusa acesso quando API ausente. Sem união automática Google/senha por igualdade de email. Vinculação explícita entre métodos de login permanece pendente.
 
-Ainda pendentes: interface de vinculação e cadastro de grupo, substituir RSVP demonstrativo por fluxo real, painel CRUD/admin/transferência/exportação, endpoints e telas alimentares/consentimento/exclusão agendada, documentação completa de contrato e integração. server/administracao.php nesta etapa contém apenas o guard de permissão, não o painel. Bibliotecas Composer declaradas mas não instaladas; composer.lock pendente. SMTP/Google/MySQL não homologados. PHP local não instalado; nenhuma configuração global alterada.
+Naquela etapa faltavam a vinculação e as telas de administração, hoje implementadas. As funcionalidades alimentares, consentimento, retenção e homologação de serviços exigem verificação específica; a presença de tabelas por si só não comprova que estão operacionais.
 
 Verificações desta etapa: TypeScript/lint/build aprovados (0 erros/7 avisos existentes); sintaxe de 10 novos PHP validada em PHP8.2 isolado no sandbox. HTTP das3 entradas sem backend privado retorna503/no-store e nenhum dado pessoal. Servidor sandbox encerrado ao fim. Esses testes NÃO validam login real, banco, emails, concorrência MySQL nem sessão autenticada. Inspeção visual /acesso ainda pendente.
 
