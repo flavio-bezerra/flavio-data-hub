@@ -15,8 +15,9 @@ export default function NossaHistoria() {
       <div className="historia-coluna">
         <p className="rotulo-herbario">Dois caminhos, uma vida</p>
         <h2 id="historia-titulo" className="titulo-secao">Nossa história</h2>
-        <p className="historia-abertura">Com a alegria de estarmos juntos e o desejo de celebrar este momento ao lado de quem amamos.</p>
-        <p className="historia-pendente">{casamento.historia ?? "Em breve, vamos compartilhar um pouco da nossa história por aqui."}</p>
+        <div className="historia-abertura space-y-4">
+          {casamento.historia.split("\n\n").map(paragrafo => <p key={paragrafo}>{paragrafo}</p>)}
+        </div>
         <figure className="historia-citacao">
           <blockquote>{casamento.poema.split("\n").map((verso) => <p key={verso}>{verso}</p>)}</blockquote>
           <figcaption>{casamento.autor}</figcaption>

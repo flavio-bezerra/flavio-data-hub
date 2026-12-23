@@ -1,5 +1,5 @@
 
-import { Instagram } from "lucide-react";
+
 import { casamento } from "./conteudo";
 
 export default function Evento() {
@@ -23,17 +23,7 @@ export default function Evento() {
             <div><h3>Recepção</h3><p>{casamento.recepcao}.</p></div>
           </li>
         </ol>
-        <div className="programa-endereco">
-          <p>{casamento.endereco}</p>
-          <p>{casamento.cidade}</p>
-
-        </div>
-        <div className="programa-local">
-          <iframe title={`Mapa de ${casamento.local}`} src={casamento.mapaEmbedUrl} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
-          <a href={casamento.instagramUrl} target="_blank" rel="noopener noreferrer" className="programa-instagram" aria-label="Instagram do DellaTorres Eventos (abre em nova aba)">
-            <Instagram size={23} strokeWidth={1.6} aria-hidden="true" />
-          </a>
-        </div>
+        <a className="acao-secundaria" href="#como-chegar">Ver endereço e mapa</a>
       </div>
       <img src="/orquidea-phalaenopsis.webp" width={724} height={991} alt="" aria-hidden="true" loading="lazy" className="programa-prancha" />
       </div>

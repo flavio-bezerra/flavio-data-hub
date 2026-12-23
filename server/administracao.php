@@ -18,14 +18,45 @@ function administrarConvites(PDO $db,int $accountId,array $body): array {
     if($action==='admin_detail') {
         $id=$body['group_id']??null;
         if(!is_int($id)||$id<1)throw new FalhaDeAcesso(422,'Grupo inválido.');
-        return ['ok'=>true]+lerGrupo($db,$accountId,$id,true);
+        $detail=lerGrupo($db,$accountId,$id,true);
+        return ['ok'=>true,'history'=>historicoDaFamilia($db,$accountId,$id)]+$detail;
+    }
+    if($action==='admin_delivery_contact') {
+        exigirAdministrador($db,$accountId);
+        $id=$body['group_id']??null;
+        if(!is_int($id)||$id<1)throw new FalhaDeAcesso(422,'Confira a família.');
+        $q=$db->prepare('SELECT c.recipient,c.phone,COALESCE(c.revision,0) AS revision FROM invitation_groups i LEFT JOIN invitation_contacts c ON c.group_id=i.id WHERE i.id=? AND i.revoked_at IS NULL');
+        if(isset($body['revision'])){
+            $name=nomeDoConvidado($body['recipient']??'',false);$phone=telefoneDoConvite($body['phone']??'');
+            if(!$phone||!is_int($body['revision']))throw new FalhaDeAcesso(422,'Informe o WhatsApp com DDD.');
+            $db->beginTransaction();
+            try{
+                $lock=$db->prepare('SELECT id FROM invitation_groups WHERE id=? AND revoked_at IS NULL FOR UPDATE');$lock->execute([$id]);
+                if(!$lock->fetchColumn())throw new FalhaDeAcesso(404,'Convite indisponível.');
+                exigirSemLoteWhatsApp($db,$id);
+                $q->execute([$id]);$old=$q->fetch();
+                if((int)$old['revision']!==$body['revision'])throw new FalhaDeAcesso(409,'Contato alterado. Reabra a ficha.');
+                $db->prepare('INSERT INTO invitation_contacts(group_id,recipient,phone) VALUES (?,?,?) ON DUPLICATE KEY UPDATE recipient=VALUES(recipient),phone=VALUES(phone),revision=revision+1')->execute([$id,$name,$phone]);
+                $db->commit();
+            }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+        }
+        $q->execute([$id]);$row=$q->fetch();if(!$row)throw new FalhaDeAcesso(404,'Convite indisponível.');
+        return ['ok'=>true]+$row;
     }
     if($action==='admin_whatsapp_contact') {
         exigirAdministrador($db,$accountId);
         $id=$body['group_id']??null;$feito=$body['contacted']??null;
         if(!is_int($id)||$id<1||!is_bool($feito))throw new FalhaDeAcesso(422,'Contato inválido.');
-        $stmt=$db->prepare('UPDATE invitation_groups SET whatsapp_contacted_at=IF(?,UTC_TIMESTAMP(),NULL) WHERE id=? AND revoked_at IS NULL');
-        $stmt->execute([(int)$feito,$id]);return ['ok'=>true];
+        $db->beginTransaction();
+        try {
+            exigirSemLoteWhatsApp($db,$id);
+            $stmt=$db->prepare('UPDATE invitation_groups SET whatsapp_contacted_at=IF(?,UTC_TIMESTAMP(),NULL) WHERE id=? AND revoked_at IS NULL AND (whatsapp_contacted_at IS NULL)=?');
+            $stmt->execute([(int)$feito,$id,(int)$feito]);
+            if($stmt->rowCount()!==1)throw new FalhaDeAcesso(409,'Atualize a lista para conferir o contato.');
+            $stmt=$db->prepare("INSERT INTO family_communications(group_id,actor_id,kind,outcome,created_at) VALUES (?,?,'whatsapp',?,UTC_TIMESTAMP())");
+            $stmt->execute([$id,$accountId,$feito?'recorded':'undone']);
+            $db->commit();return ['ok'=>true];
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     }
     if($action==='admin_list') {
         exigirAdministrador($db,$accountId);
@@ -50,8 +81,8 @@ function administrarConvites(PDO $db,int $accountId,array $body): array {
         elseif($mesa!=='all')throw new FalhaDeAcesso(422,'Mesa inválida.');
         $stmt=$db->prepare("SELECT i.id,i.label,i.table_number,i.whatsapp_contacted_at,i.external_invitation_id AS external_id,i.registration_receipt IS NOT NULL AS has_receipt,i.responsible_account_id,a.display_name AS responsible_name,
             (SELECT COUNT(*) FROM guests g WHERE g.invitation_group_id=i.id) AS total,
-            (SELECT COUNT(*) FROM guests g WHERE g.invitation_group_id=i.id AND g.attendance='yes') AS confirmed,
-            (SELECT COUNT(*) FROM guests g WHERE g.invitation_group_id=i.id AND g.attendance='no') AS declined
+            IF(i.registration_receipt IS NULL,0,(SELECT COUNT(*) FROM guests g WHERE g.invitation_group_id=i.id AND g.attendance='yes')) AS confirmed,
+            IF(i.registration_receipt IS NULL,0,(SELECT COUNT(*) FROM guests g WHERE g.invitation_group_id=i.id AND g.attendance='no')) AS declined
             FROM invitation_groups i LEFT JOIN accounts a ON a.id=i.responsible_account_id
             WHERE i.revoked_at IS NULL AND i.id>? AND (i.label LIKE ? ESCAPE '!' OR i.external_invitation_id LIKE ? ESCAPE '!' OR CAST(i.id AS CHAR) LIKE ? ESCAPE '!' OR EXISTS(SELECT 1 FROM guests m WHERE m.invitation_group_id=i.id AND m.display_name LIKE ? ESCAPE '!'))".$filter.' ORDER BY i.id LIMIT 26');
         $stmt->execute($params);$groups=$stmt->fetchAll();
@@ -68,12 +99,17 @@ function administrarConvites(PDO $db,int $accountId,array $body): array {
             if(!is_string($label)||trim($label)===''||mb_strlen(trim($label))>160||!is_array($guests)||!array_is_list($guests)||count($guests)<1||count($guests)>100)throw new FalhaDeAcesso(422,'Informe o grupo e entre 1 e 100 convidados.');
             foreach($guests as $name)if(!is_string($name)||trim($name)===''||mb_strlen(trim($name))>160)throw new FalhaDeAcesso(422,'Nome de convidado inválido.');
             $stmt=$db->prepare('INSERT INTO invitation_groups(label,invitation_token_hash) VALUES (?,?)');$stmt->execute([trim($label),$hash]);$groupId=(int)$db->lastInsertId();
+            if(!empty($body['recipient'])||!empty($body['phone'])){
+                $phone=telefoneDoConvite($body['phone']??'');if(!$phone)throw new FalhaDeAcesso(422,'Informe o telefone com DDD.');
+                $db->prepare('INSERT INTO invitation_contacts(group_id,recipient,phone) VALUES (?,?,?)')->execute([$groupId,nomeDoConvidado($body['recipient']??'',false),$phone]);
+            }
             $stmt=$db->prepare('INSERT INTO guests(invitation_group_id,display_name) VALUES (?,?)');
             foreach($guests as $name)$stmt->execute([$groupId,trim($name)]);
         } else {
             $groupId=$body['group_id']??null;
             if(!is_int($groupId)||$groupId<1)throw new FalhaDeAcesso(422,'Grupo inválido.');
             $stmt=$db->prepare('SELECT responsible_account_id FROM invitation_groups WHERE id=? AND revoked_at IS NULL FOR UPDATE');$stmt->execute([$groupId]);$group=$stmt->fetch();
+            if(in_array($action,['admin_rotate','admin_transfer'],true))exigirSemLoteWhatsApp($db,$groupId);
             if(!$group)throw new FalhaDeAcesso(404,'Convite indisponível.');
             if(in_array($action,['admin_guest_add','admin_guest_remove','admin_guest_rename'],true)){
                 if(($body['acknowledge']??null)!==true)throw new FalhaDeAcesso(422,'Confirme a alteração e a necessidade de reconfirmar a presença.');
@@ -114,11 +150,16 @@ function administrarConvites(PDO $db,int $accountId,array $body): array {
                 if(!$target)throw new FalhaDeAcesso(422,'Conta verificada não encontrada.');
                 if((int)$target===(int)$group['responsible_account_id'])throw new FalhaDeAcesso(409,'Esta conta já é a responsável.');
                 $stmt=$db->prepare('UPDATE invitation_groups SET responsible_account_id=?,invitation_token_hash=?,claimed_at=UTC_TIMESTAMP(),contact_phone=NULL,whatsapp_contacted_at=NULL,registration_receipt=NULL,registration_confirmed_at=NULL,lodging_intent=DEFAULT,hotel_name=NULL,arrival_mode=DEFAULT,table_visible=FALSE WHERE id=?');$stmt->execute([$target,$hash,$groupId]);
-                 $db->prepare('UPDATE guests SET arrival_override=NULL WHERE invitation_group_id=?')->execute([$groupId]);
+                 $db->prepare('UPDATE guests SET arrival_override=NULL,van_leg=NULL,van_stop=NULL WHERE invitation_group_id=?')->execute([$groupId]);
                 $token=null;
             }
         }
         $stmt=$db->prepare("INSERT INTO audit_events(actor_account_id,action,entity_type,entity_id) VALUES (?,?,'invitation_group',?)");$stmt->execute([$accountId,$action,$groupId]);
+        if($action==='admin_transfer')$db->prepare('DELETE FROM invitation_contacts WHERE group_id=?')->execute([$groupId]);
+        if($action==='admin_transfer'||str_starts_with($action,'admin_guest_')){
+            sincronizarPassageiros($db,$groupId);
+            eventoDoConvite($db,$groupId,$accountId,$action==='admin_transfer'?'transfer':'review');
+        }
         $db->commit();
         return ['ok'=>true,'group_id'=>$groupId,'token'=>$token];
     } catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}

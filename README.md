@@ -1,12 +1,16 @@
 # Victória & Flávio — site de casamento
 
+**011 local:** [guia digital e central de pendências](docs/guia-digital.md). As vans de ida e volta são gratuitas; horários a definir.
+
+**Experiência 010:** [fases, guia do convidado e acesso privado](docs/fases-do-casamento.md). A fase é ajustada em Organização → Configurações e não altera a validade do convite.
+
 Projeto React 18 + TypeScript + Vite 7 + Tailwind 3 + shadcn. O repositório Git conserva o nome histórico flavio-data-hub.
 
 ## Lista de convidados e distribuição
 
 Para montar a lista de convidados, leia o [guia de decisão](agents/lista-de-convidados.md) e o [contrato CSV](docs/instrucoes-ia-lista.md). Copie o [modelo de cadastro](modelos/convidados/modelo-convidados.csv) para uma pasta privada. Confira os [exemplos fictícios](modelos/README.md). O repositório descreve as regras, não a relação de pessoas convidadas. A lista real, os contatos e os lotes ficam fora do Git.
 
-Depois da revisão pelo casal, a organização importa uma linha por pessoa e gera um link por convite ao exportar. Consulte [distribuição em lote](docs/distribuicao-whatsapp.md) e [agente de envio](WHATSAPP_AGENT.md). Estes documentos descrevem a implementação local até a 009; uma branch apenas de documentação pode anteceder a disponibilização do código. Confirme a versão instalada antes de importar dados.
+Depois da revisão pelo casal, a organização importa uma linha por pessoa e gera um link por convite ao exportar. Consulte [distribuição em lote](docs/distribuicao-whatsapp.md) e [agente de envio](WHATSAPP_AGENT.md). O contrato de distribuição da 009 continua válido na 010; uma branch apenas de documentação pode anteceder a disponibilização do código. Confirme a versão instalada antes de importar dados.
 
 ## Desenvolvimento local
 Use Node 22.12+ compatível com Vite 7. Instale as dependências com npm ci e inicie npm run dev -- --host 127.0.0.1. Antes da entrega execute npm run build, npm run lint e npx tsc --noEmit -p tsconfig.app.json.
@@ -45,7 +49,7 @@ O workflow .github/workflows/deploy.yml instala com npm ci, exige TypeScript, li
 Fluxo: local -> pacote com manifesto -> bundle dev -> notebook de preparação da pasta Git -> commit/push pelo notebook (publicar_git, serverless ambiente 5+) -> publicação automática no GitHub Actions após push na main. Consulte docs/entrega-databricks.md. O bundle não cria jobs nem compute; bundle sync envia os arquivos. O notebook precisa de runtime com arquivos de workspace e Git CLI na pasta Git. Upload não comprova push.
 
 ## Próxima etapa
-Antes de publicar o caderno, ensaie as migrações 007, 008 e 009 em sequência e a comunicação com destinatários controlados. Consulte o [manual da organização](docs/processos-da-organizacao.md) e a [fila de campanhas](docs/automacoes-e-campanhas.md), desligada por padrão. Veja [homologação](docs/homologacao-logistica-e-comunicados.md). Confirme os dois hotéis com o casal. Cada publicação requer autorização própria.
+Antes de publicar o caderno, ensaie as migrações pendentes (007, 008, 009, 010 e 011) em sequência e a comunicação com destinatários controlados. Consulte o [manual da organização](docs/processos-da-organizacao.md) e a [fila de campanhas](docs/automacoes-e-campanhas.md), desligada por padrão. Veja [homologação](docs/homologacao-logistica-e-comunicados.md). Confira os contatos dos hotéis e os [pontos da van](docs/logistica.md). Cada publicação requer autorização própria.
 
 ## Agent Skills (Portáteis)
 

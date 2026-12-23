@@ -20,6 +20,8 @@ O último processo permanece ativo até encerrar. Abra `http://127.0.0.1:8093/ac
 | Selecionar página e depois todos; filtrar | página de 20 não equivale ao total; revisão indica seleção oculta |
 | Mover duas famílias e alterar uma em outra sessão antes de confirmar | 409 sem mover a primeira; atualizar e revisar |
 | Mesa privada → divulgada | protocolo preservado; mesa elegível só com divulgação e presença |
+| Guia 011 | Verificar mesa e trecho divulgados no PNG, isolamento da impressão, várias páginas e limpeza ao salvar logística. Sem guia com recusa integral ou protocolo invalidado. |
+| Pendências 011 | Acesso administrativo, responsável, filtro e prazo, conflito ao editar em duas sessões; convidado sem acesso. |
 | Convidado → Meu convite → editar, recusar todos e salvar | emite protocolo com zero presentes; sem van nem lembrete |
 | Transporte familiar carro e exceção van só na volta | um passageiro na volta e nenhum na ida; conferir filtro, ponto e público |
 | Comunicação sem e-mail e prévia de teste | explicar exclusão, identificar exemplo e manter botão de envio inativo no simulador |

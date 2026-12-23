@@ -1,5 +1,7 @@
 # Contratos operacionais do caderno
 
+**011 · `admin_tasks`** (convites, administrador): `op=list` por padrão retorna `tasks` e `admins` (id e nome). `op=create|update` recebe `title` obrigatório até 120 caracteres, `notes` até 1000, `due_on` (YYYY-MM-DD ou null), `owner_id` (administrador ou null) e `state` (open/doing/done/archived); atualização exige `id` e `revision`. Resposta de gravação: `ok` e `id`. Sem permissão 403; dados inválidos 422; conflito de revisão 409. O [guia privado](guia-digital.md) reutiliza `read` e `family_news`, sem endpoint de download público.
+
 ## Jornada 008 · ações de convites
 
 Com sessão e CSRF, `mine` acrescenta `pending` à lista. `resume_claim` usa somente a conta da sessão; `claim` recebe o código original. O cadastro `register` aceita `invitation` opcional quando iniciado com o link. `family_news` recebe `group_id` e retorna `news` e `seats` do responsável atual. Ausência de vínculo: 404; retomada vencida: 409.
@@ -12,7 +14,9 @@ Esta referência cobre a superfície de convites. Para tipos completos consulte 
 
 | `/api/convites.php` · action | Entrada principal | Saída ou efeito |
 |---|---|---|
-| `public_deadline` | sessão inclusive anônima | `deadline` UTC ou null; sem cadastro |
+| `public_deadline` | sessão inclusive anônima | `deadline` UTC ou null e `phase` editorial; sem cadastro |
+| `admin_phase_read` | administrador | `phase` e `revision` (distinta do prazo) |
+| `admin_phase_update` | administrador; `confirm:true`, `revision` inteira e `phase` entre `save_date`, `invitations`, `planning`, `final`, `today`, `thanks` | fase e nova revisão; 403 sem permissão, 422 entrada inválida, 409 revisão antiga ou fase repetida. [Operação](fases-do-casamento.md) |
 | `mine`, `claim`, `read` | conta; token no vínculo, `group_id` na leitura | grupos próprios, vínculo ou `group` e `guests` sem histórico administrativo |
 | `logistics_save` | `group_id`, `lodging_intent`, `hotel_name`, `arrival_mode`, `overrides`, `trips` | substituição das preferências do responsável |
 | `admin_roster` | administrador | `groups[]` com `people[]`, vínculo, situação de contato, `has_email`, `has_receipt`, `needs_review`, mesa e preferências |

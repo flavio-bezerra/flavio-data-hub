@@ -1,5 +1,7 @@
 # Modelo de dados · recorte de convites
 
+**011:** `event_tasks` persiste o planejamento interno: título, responsável opcional (`accounts.id`, SET NULL na exclusão), data, situação, notas, revisão e última atualização. Somente administrador atual pode ser atribuído. Auditoria de criação e atualização na mesma transação, sem notas no evento. Nove itens iniciais. O [guia digital](guia-digital.md) é gerado no aparelho, sem nova tabela de arquivos.
+
 ## Versão 008 · após 007
 
 `invitation_contacts` (um contato inicial por grupo, revisão otimista) é separado de `contact_phone`. `invitation_resume` (uma retomada por conta) retém o resumo do código com validade de 30 minutos. O vínculo limpa o registro e novos cadastros com convite removem expirados. `event_campaigns` contém corpo, horário UTC, aprovação e estado. `event_outbox` permite vários eventos por família, com unicidade em (grupo, chave de evento) e tentativa; referências de conta e família são revalidadas. `event_trips` contém capacidade, divulgação e ponto por partida. `event_passengers` tem no máximo uma viagem por integrante e trecho. `event_arrivals` registra chegada por pessoa, independente do RSVP. Consulte [mensagens](automacoes-e-campanhas.md) e [operação](operacao-do-casamento.md).

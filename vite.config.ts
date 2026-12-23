@@ -92,6 +92,26 @@ function backendDevApiPlugin(): Plugin {
   };
 }
 
+// Não copiar originais, arquivos compactados e referências para o pacote FTP.
+function publicacaoDoCasamento(): Plugin {
+  const raiz = new Set(['.htaccess', 'site.webmanifest', 'robots.txt', 'monograma-vf.png', 'rosas-botanicas.png', 'copo-de-leite-abertura.webp', 'copo-de-leite-cartao.webp', 'orquidea-phalaenopsis.webp']);
+  return {
+    name: 'publicacao-do-casamento', apply: 'build',
+    generateBundle() {
+      const publicDir = path.resolve(__dirname, 'public');
+      for (const pasta of ['', 'api', 'rebranding', 'rebranding/mobile', 'rebranding/presentes']) {
+        for (const item of fs.readdirSync(path.join(publicDir, pasta), {withFileTypes:true})) {
+          if (!item.isFile()) continue;
+          const fileName = path.posix.join(pasta, item.name);
+          if (!raiz.has(fileName) && !/^api\/[a-z-]+\.php$/.test(fileName) &&
+              !/^rebranding\/(?:(?:mobile\/|presentes\/)?[a-z0-9-]+\.webp|(?:garamond-regular|garamond-italic|bickham-regular|sloop-three)\.ttf|(?:vf-64|vf-180|vf-192|vf-512|compartilhamento)\.png)$/.test(fileName)) continue;
+          this.emitFile({type:'asset',fileName,source:fs.readFileSync(path.join(publicDir,fileName))});
+        }
+      }
+    },
+  };
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(({ command, mode }) => {
   const local = command === 'serve' && mode === 'convites-local';
@@ -103,15 +123,14 @@ export default defineConfig(({ command, mode }) => {
     port: 8080,
   },
   ...(local ? { define: { 'import.meta.env.VITE_ASSISTENTE_VISIVEL': JSON.stringify('true') } } : {}),
-  plugins: [react(), local ? { name: 'convites-ficticios', configureServer(server) { server.middlewares.use(convitesLocais({ listaGrande: true })); } } : backendDevApiPlugin()],
+  plugins: [react(), publicacaoDoCasamento(), local ? { name: 'convites-ficticios', configureServer(server) { server.middlewares.use(convitesLocais({ listaGrande: true })); } } : backendDevApiPlugin()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
   },
   build: {
-    // Garante que arquivos públicos (incluindo .htaccess) sejam copiados
-    copyPublicDir: true,
+    copyPublicDir: false,
   },
   };
 });

@@ -1,0 +1,47 @@
+.topo-casamento > div {gap:clamp(.5rem,2vw,1.5rem);padding-inline:clamp(.8rem,4vw,2rem)}
+.topo-casamento .link-convite {margin-left:auto; min-height:44px; display:inline-flex; align-items:center; border:1px solid #bac9c3; padding:.35rem .9rem; line-height:1.12; text-align:center; color:#34506a}
+.topo-casamento .link-convite:hover {background:#eef3f5}
+.topo-casamento #menu-celular {max-height:calc(100dvh - 5.5rem);overflow:auto}
+.topo-casamento button,.convite-site button,.convite-boas-vindas button,summary {cursor:pointer}
+.topo-casamento :focus-visible,.convite-site :focus-visible,.convite-boas-vindas :focus-visible {outline:2px solid #34506a;outline-offset:3px}
+.atalhos-casamento {background:white; text-align:center; padding:.45rem .5rem; color:#34506a; border-bottom:1px solid #dbe3df}
+.atalhos-casamento p {font-size:clamp(1.35rem,3vw,1.9rem);line-height:1.2;margin:.7rem auto .25rem;text-wrap:balance}
+.atalhos-casamento nav {display:flex;flex-wrap:wrap;align-items:center;justify-content:center}
+.atalhos-casamento a {display:inline-flex;align-items:center;justify-content:center;position:relative;min-height:44px;padding:0 clamp(.6rem,3vw,2.2rem);font-size:clamp(1rem,2.1vw,1.2rem);text-decoration:none}
+.atalhos-casamento a:hover {text-decoration:underline;text-underline-offset:4px}
+.atalhos-casamento a + a::before {content:'';width:3px;height:3px;position:absolute;left:-1px;border-radius:50%;background:#927859}
+.convite-site .chegada-festa {display:grid;align-items:center;justify-content:center;grid-template-columns:minmax(0,34rem) minmax(0,25rem);gap:2rem;text-align:center;background:#fff}
+.chegada-festa .titulo-secao {font-family:'Sloop Three','Bickham',cursive;font-size:clamp(3rem,6vw,5rem);color:#34506a;line-height:1.25}
+.chegada-festa .programa-local {margin:0 auto}
+.orientacoes-guia summary {list-style:none;position:relative;padding-right:1.8rem;min-height:44px;color:#34506a;line-height:1.3}
+.orientacoes-guia summary::-webkit-details-marker {display:none}
+.orientacoes-guia summary span {display:block;font-size:1.4rem}
+.orientacoes-guia summary strong {display:block;font-size:1.1rem;font-weight:400;color:#2f3f35}
+.orientacoes-guia summary::after {content:'+';position:absolute;top:.2rem;right:.2rem;font-size:1.45rem}
+.orientacoes-guia details[open] summary::after {content:'−'}
+.convite-boas-vindas {display:grid;align-items:center;justify-items:center;padding:3rem 1rem 6rem;min-height:max(740px,calc(100svh - 69px));color:#2f3f35;text-align:center;background:#fff url('/rebranding/abertura-pintura.webp') center/100% 100% no-repeat}
+.convite-boas-vindas>div {width:min(100%,26rem);margin-left:14%;background:white;padding:1.65rem;font-size:1.15rem;line-height:1.42;text-wrap:balance}
+.assinatura-convite {font:400 clamp(3.25rem,5vw,4rem)/1.35 'Sloop Three','Bickham',cursive; color:#34506a}
+.data-convite {margin:.6rem auto 0;font-size:1.1rem;line-height:1.32}
+.convite-boas-vindas h1 {color:#34506a;font-size:clamp(1.55rem,4vw,2rem);margin:1.3rem 0 .6rem}
+.convite-boas-vindas h1::before {content:'';display:block;width:3rem;margin:0 auto 1.2rem;border-top:1px solid #b59e80}
+.convite-boas-vindas .acao-principal {margin:1.35rem auto .3rem;display:flex;width:fit-content}
+.convite-boas-vindas .acao-secundaria {display:inline-flex;min-height:44px;align-items:center}
+.resumo-familiar {border-block:1px solid #bac9c3;padding:1.1rem 0;overflow-wrap:anywhere}
+.resumo-familiar h3 {font-size:1.55rem;color:#34506a;margin-bottom:.8rem}
+.resumo-familiar dl>div {display:flex;justify-content:space-between;flex-wrap:wrap;gap:.35rem;padding:.5rem 0;border-top:1px solid #e8ddcb}
+.resumo-familiar dd {font-weight:600}
+body .chat-abrir {position:static;display:flex;align-items:center;justify-content:center;gap:.55rem;width:fit-content;height:auto;padding:.65rem 1.2rem;margin:1rem auto 2rem;min-height:44px;border-radius:2px;box-shadow:none}
+@media(max-width:860px){
+ .convite-site .chegada-festa {grid-template-columns:minmax(0,32rem);padding:2.6rem 1.3rem}
+ .convite-boas-vindas {background:#fff url('/rebranding/mobile/abertura.webp') center bottom/100% auto no-repeat;min-height:max(183vw,calc(100svh - 69px));align-items:start;padding:clamp(2rem,8vw,4rem) 0 38vw}
+ .convite-boas-vindas>div {margin:0;width:min(82%,26rem);padding:1rem .65rem;font-size:1.1rem;background:radial-gradient(ellipse at 50% 60%,#fff 38%,transparent 75%)}
+ .convite-boas-vindas .acao-secundaria {color:#213c50;background:#fafafa;padding:0 .4rem}
+ .convite-boas-vindas {background-color:#fafafa}
+ .convite-boas-vindas>div p:not(.assinatura-convite) {max-width:15rem;margin-inline:auto}
+ .assinatura-convite {font-size:clamp(2.6rem,11vw,3.8rem)}
+ .convite-site .orientacoes-lista.orientacoes-guia {gap:.5rem}
+ .topo-casamento .link-convite {padding-inline:.65rem}
+}
+@media(prefers-reduced-motion:no-preference){.folha-do-convite--acesso {animation:abrir-acesso .18s ease-out} @keyframes abrir-acesso {from{transform:translateY(4px);opacity:.8}to{transform:none;opacity:1}}}
+@media(prefers-reduced-motion:reduce){html:focus-within,html{scroll-behavior:auto!important}}

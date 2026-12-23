@@ -2,6 +2,8 @@
 
 ## Estado e aprovação
 
+**Atualização 010, 23/12/2026:** [Jornada e fases](fases-do-casamento.md) prevalecem sobre a ordem histórica abaixo. Manter pintura e nomes; acesso no topo, atalhos, história, programa, resposta, mapa, guia expansível, presentes e rodapé. Assistente no fluxo. A prévia social é uma composição estática separada; as pinturas do site continuam sem letras. Regras específicas em `src/features/casamento/jornada.css`.
+
 Atualizado em 11/11/2026. **Jardim em aquarela é o design geral aprovado pelo casal**, com Sloop Script Three. O acabamento de legibilidade com superfícies brancas foi autorizado em seguida. A versão permanece local: aprovação de design não equivale a autorização de commit, push ou deploy. O aceite visual do acabamento e a inspeção em aparelho real permanecem necessários.
 
 Este documento é a referência vigente. Herbário, Italianno, Aphrodite e as faixas repetidas de textura pertencem ao histórico, não ao padrão atual. O site é uma extensão da papelaria do casamento, não uma interface corporativa.
@@ -90,7 +92,7 @@ O fluxo principal utiliza login, vínculo e comprovante familiar. O catálogo re
 
 src/pages/SaveTheDate.tsx compõe as seções. src/index.css é a fonte dos tokens e estilos; nomes técnicos herbario-* permanecem por compatibilidade e não significam que Herbário continue vigente. Conteúdo factual em conteudo.ts; domínios presentes e presença em src/features/. Assets aprovados em public/rebranding/; documentação de origem em origem-botanica.md; acervo em acervo-e-evolucao-do-design.md; operação em desenvolvimento-hibrido.md e entrega-databricks.md.
 
-O acervo inteiro ainda está em public/: Vite copia esses arquivos para dist mesmo sem uso. Antes de publicar, revisar separação de referências/originais, fotos, HEIC, ZIP e fontes, com autorização própria para mover arquivos. Esta etapa não moveu acervo nem alterou workflow.
+Acervo preservado no disco. A partir da 010, Vite compõe dist por lista de inclusão, sem a pasta de fotos originais ou arquivos ZIP. Novas referências públicas precisam estar contempladas em vite.config.ts. Conferir resíduos de versões antigas no servidor antes da publicação.
 
 ## Validação, aceite e publicação
 

@@ -1,5 +1,9 @@
 # Caderno da organização
 
+Em **Pendências**, acompanhe [tarefas, responsáveis e prazos](guia-digital.md) e os recortes automáticos de famílias. O planejamento é privado e não altera a publicação de informações.
+
+Em Configurações, a [fase pública do site](fases-do-casamento.md) tem prévia e confirmação independentes do prazo de resposta. Confira também as contagens de uso por família.
+
 Na versão 008, veja [distribuição e acompanhamento](processos-da-organizacao.md) em Convites, [campanhas](automacoes-e-campanhas.md) em Comunicação e [embarque e check-in](operacao-do-casamento.md) em Hotéis e transporte.
 
 Comece por `/administracao`. O painel responde quantas pessoas vão à festa, quem precisa de atenção e o que falta planejar. A lista é uma fotografia do evento: use Atualizar lista para buscar mudanças de outra sessão. Um erro na atualização pode deixar os números anteriores na tela com aviso.

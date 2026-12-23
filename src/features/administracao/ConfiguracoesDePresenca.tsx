@@ -4,7 +4,10 @@ import { Button } from '@/components/ui/button';
 import { pedirAoConvite } from '@/features/presenca/apiDeConvites';
 
 const resposta = z.object({ ok: z.literal(true), revision: z.number(), deadline: z.string().nullable() });
-export default function ConfiguracoesDePresenca({ csrf }: { csrf: string }) {
+import { useCaderno } from './caderno';
+import FaseDoCasamento from './FaseDoCasamento';
+export default function ConfiguracoesDePresenca() {
+  const {csrf}=useCaderno();
   const [atual, setAtual] = useState<z.output<typeof resposta>>();
   const [prazo, setPrazo] = useState('');
   const [revisar, setRevisar] = useState(false);
@@ -19,7 +22,7 @@ export default function ConfiguracoesDePresenca({ csrf }: { csrf: string }) {
       .catch((e: Error) => { if (ativo) setErro(e.message); });
     return () => { ativo = false; };
   }, [csrf, consulta]);
-  return <section id="prazo-de-presenca" className="scroll-mt-24 space-y-4 rounded border bg-white p-5">
+  return <main><h1>Configurações</h1><section id="prazo-de-presenca" className="scroll-mt-24 space-y-4 rounded border bg-white p-5">
     <h2 className="font-display text-3xl">Prazo de confirmação</h2>
     <p>Horário de São Paulo. Após o prazo, os convidados ainda podem consultar o comprovante, mas não editar a resposta.</p>
     {erro && <p role="alert" className="text-destructive">{erro}</p>}
@@ -41,5 +44,5 @@ export default function ConfiguracoesDePresenca({ csrf }: { csrf: string }) {
       {revisar && <Button type="button" variant="outline" disabled={ocupado} onClick={() => setRevisar(false)}>Voltar</Button>}</div>
     </form>}
     {erro && <Button type="button" variant="outline" disabled={ocupado} onClick={() => { setErro(''); setRevisar(false); setAtual(undefined); setConsulta(v => v + 1); }}>Recarregar prazo</Button>}
-  </section>;
+  </section><FaseDoCasamento/></main>;
 }

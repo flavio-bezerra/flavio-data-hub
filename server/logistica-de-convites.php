@@ -23,9 +23,21 @@ function salvarLogisticaDoConvite(PDO $db,int $accountId,array $body): array {
             $vistos[$guest]=$item['mode'];
         }
         $db->prepare('UPDATE invitation_groups SET lodging_intent=?,hotel_name=?,arrival_mode=? WHERE id=?')->execute([$lodging,$lodging==='yes'&&trim($hotel)!==''?trim($hotel):null,$transport,$id]);
-        $db->prepare('UPDATE guests SET arrival_override=NULL WHERE invitation_group_id=?')->execute([$id]);
+        $trips=$body['trips']??[];
+        if(!is_array($trips)||!array_is_list($trips)||count($trips)>100)throw new FalhaDeAcesso(422,'Revise os trajetos.');
+        $routes=[];
+        foreach($trips as $trip){
+            $guest=$trip['guest_id']??null;
+            $leg=$trip['leg']??null;$stop=$trip['stop']??null;
+            if(!is_int($guest)||!in_array($guest,$presentes,true)||isset($routes[$guest])||($vistos[$guest]??$transport)!=='van'||!in_array($leg,[null,'out','back','both'],true)||!in_array($stop,[null,'hotel1','hotel2'],true))throw new FalhaDeAcesso(422,'Revise os passageiros e trajetos da van.');
+            $routes[$guest]=[$leg,$stop];
+        }
+        $db->prepare('UPDATE guests SET arrival_override=NULL,van_leg=NULL,van_stop=NULL WHERE invitation_group_id=?')->execute([$id]);
+        $route=$db->prepare('UPDATE guests SET van_leg=?,van_stop=? WHERE invitation_group_id=? AND id=?');
+        foreach($routes as $guest=>[$leg,$stop])$route->execute([$leg,$stop,$id,$guest]);
         $stmt=$db->prepare('UPDATE guests SET arrival_override=? WHERE invitation_group_id=? AND id=?');
         foreach($vistos as $guest=>$mode)$stmt->execute([$mode,$id,$guest]);
+        sincronizarPassageiros($db,$id);
         $db->commit();return ['ok'=>true];
     }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
 }

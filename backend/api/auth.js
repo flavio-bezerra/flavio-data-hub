@@ -88,7 +88,7 @@ export default async function handler(req, res) {
       if (existe.account) throw new FalhaDaApi(409, 'E-mail já cadastrado.');
 
       const password_hash = gerarHashScrypt(senha);
-      const result = await chamarOperacao('account.register', session.token, { email, name: name.trim(), password_hash });
+      const result = await chamarOperacao('account.register', session.token, { email, name: name.trim(), password_hash, invitation: req.body.invitation });
       const account = result.account;
 
       // Cria token de confirmação de email e envia

@@ -1,11 +1,14 @@
 # Da mensagem no WhatsApp ao comprovante
 
+Na 011, após a resposta com presença, o [guia pessoal](guia-digital.md) fica em Meu convite. Só lugares divulgados aparecem com hora e passageiro. A van é gratuita; os horários serão definidos mais adiante.
+
 **Um contato inicial, uma conta responsável por convite e uma resposta por pessoa.** A mesma conta pode gerenciar mais de um grupo. A identidade da conta verificada prevalece sobre o nome digitado pela organização.
 
 | Momento | Quem decide | Resultado observável |
 |---|---|---|
 | Distribuição | Organização confere nome e número, copia, abre a conversa e cola a mensagem | Só o registro manual altera a fila de contato |
-| Acesso | Uma pessoa abre o link privado e entra por Google ou por e-mail | Continua sem vínculo até tocar em Ativar meu convite |
+| Boas-vindas | Pelo link privado, escolha acessar ou conhecer a festa. Na mesma aba, retome pelo cabeçalho. [Detalhes da referência temporária](fases-do-casamento.md) | Nenhum nome de convidado é exibido na abertura |
+| Acesso | Uma pessoa escolhe Acessar meu convite e entra por Google ou por e-mail | Continua sem vínculo até tocar em Ativar meu convite |
 | Ativação | A pessoa confirma que vai responder pela família | Vínculo exclusivo e boas-vindas na fila. Pode voltar mais tarde |
 | Presença | Responsável revisa os integrantes e conclui | Protocolo vigente, inclusive se todos recusaram. Recibo na fila |
 | Planejamento | Quem vai pode informar hotel e transporte | São preferências opcionais; o protocolo continua válido |

@@ -5,7 +5,19 @@ function operacaoDeConta(PDO $db,string $operation,array $p): array {
   $email=$p['email']??null;if(!is_string($email)||strlen($email)>254||!filter_var($email,FILTER_VALIDATE_EMAIL))throw new FalhaDeAcesso(422,'E-mail inválido.');
   if($operation==='account.register'){
    if(!is_string($p['name']??null)||strlen($p['name'])>160||strlen($p['name'])<2||!is_string($p['password_hash']??null)||!preg_match('/^scrypt\$[a-f0-9]{32}\$[a-f0-9]{128}$/D',$p['password_hash']))throw new FalhaDeAcesso(422,'Cadastro inválido.');
-   $stmt=$db->prepare('INSERT INTO accounts (email,display_name,password_hash) VALUES (?,?,?) ON DUPLICATE KEY UPDATE id=id');$stmt->execute([$email,$p['name'],$p['password_hash']]);
+   $invite=$p['invitation']??null;
+   if($invite!==null&&(!is_string($invite)||!preg_match('/^[a-f0-9]{64}$/D',$invite)))throw new FalhaDeAcesso(422,'Confira o link da família.');
+   $db->beginTransaction();
+   try {
+    $stmt=$db->prepare('INSERT INTO accounts (email,display_name,password_hash) VALUES (?,?,?) ON DUPLICATE KEY UPDATE id=id');$stmt->execute([$email,$p['name'],$p['password_hash']]);
+    if($stmt->rowCount()!==1)throw new FalhaDeAcesso(409,'E-mail já cadastrado.');
+    $newAccount=(int)$db->lastInsertId();
+    if($invite!==null){
+     $db->exec('DELETE FROM invitation_resume WHERE expires_at<=UTC_TIMESTAMP()');
+     $db->prepare('INSERT INTO invitation_resume(account_id,invite_hash,expires_at) VALUES (?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 30 MINUTE))')->execute([$newAccount,hash('sha256',$invite)]);
+    }
+    $db->commit();
+   }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
   }
   $stmt=$db->prepare('SELECT id,password_hash,email_verified_at,disabled_at,session_version FROM accounts WHERE email=?');$stmt->execute([$email]);return ['ok'=>true,'account'=>$stmt->fetch()?:null];
  }

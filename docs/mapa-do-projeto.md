@@ -1,5 +1,9 @@
 # Mapa do projeto por tarefa
 
+**011:** [Guia e tarefas](guia-digital.md) → `src/features/presenca/GuiaDoCasamento.tsx`, `CartaoDoCasamento.tsx`, `ExportarGuia.tsx`, `src/features/administracao/CentralDePendencias.tsx`, `server/pendencias-do-evento.php` e `dev/tarefas-locais.mjs`.
+
+**Experiência 010:** [fases do casamento](fases-do-casamento.md) → `src/pages/SaveTheDate.tsx`, `casamento/AtalhosDoCasamento.tsx`, `presenca/BoasVindasDoConvite.tsx`, `administracao/FaseDoCasamento.tsx` e `server/fases-do-casamento.php`.
+
 **Montar a lista:** [decisões de agrupamento](../agents/lista-de-convidados.md) → [formato de entrada](instrucoes-ia-lista.md) → [modelos](../modelos/README.md). **Distribuir:** [lotes 009](distribuicao-whatsapp.md) → [agente externo](../WHATSAPP_AGENT.md). São tarefas separadas.
 
 Para distribuição de convites, verificação por e-mail, automações, campanhas, embarque e recepção, comece pelo [mapa da jornada 008](../agents/comunicacao.md) e pelo [manual da organização](processos-da-organizacao.md).

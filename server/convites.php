@@ -1,11 +1,17 @@
 <?php
 declare(strict_types=1);
-function vincularConvite(PDO $db,int $accountId,string $token): array {
-    if(!preg_match('/^[a-f0-9]{64}$/D',$token))throw new FalhaDeAcesso(404,'Convite indisponível.');
+function vincularConvite(PDO $db,int $accountId,string $token,bool $resume=false): array {
+    if(!$resume&&!preg_match('/^[a-f0-9]{64}$/D',$token))throw new FalhaDeAcesso(404,'Convite indisponível.');
     $db->beginTransaction();
     try {
+        $hash=hash('sha256',$token);
+        if($resume){
+            $q=$db->prepare('SELECT invite_hash FROM invitation_resume WHERE account_id=? AND expires_at>UTC_TIMESTAMP() FOR UPDATE');
+            $q->execute([$accountId]);$hash=$q->fetchColumn();
+            if(!$hash)throw new FalhaDeAcesso(409,'Reabra o link privado no WhatsApp para continuar.');
+        }
         $stmt=$db->prepare('SELECT id,responsible_account_id FROM invitation_groups WHERE invitation_token_hash=? AND revoked_at IS NULL FOR UPDATE');
-        $stmt->execute([hash('sha256',$token)]);$group=$stmt->fetch();
+        $stmt->execute([$hash]);$group=$stmt->fetch();
         if(!$group)throw new FalhaDeAcesso(404,'Convite indisponível.');
         if($group['responsible_account_id']!==null && (int)$group['responsible_account_id']!==$accountId)throw new FalhaDeAcesso(409,'Este convite já tem um responsável.');
         if($group['responsible_account_id']===null) {
@@ -13,24 +19,28 @@ function vincularConvite(PDO $db,int $accountId,string $token): array {
             $stmt->execute([$accountId,$group['id']]);if($stmt->rowCount()!==1)throw new FalhaDeAcesso(409,'Convite já vinculado.');
             $stmt=$db->prepare("INSERT INTO audit_events (actor_account_id,action,entity_type,entity_id) VALUES (?,'claim_invitation','invitation_group',?)");$stmt->execute([$accountId,$group['id']]);
         }
+        if($group['responsible_account_id']===null)eventoDoConvite($db,(int)$group['id'],$accountId,'welcome');
+        $db->prepare('DELETE FROM invitation_resume WHERE account_id=?')->execute([$accountId]);
         $db->commit();return ['ok'=>true,'group_id'=>(int)$group['id']];
     } catch(Throwable $e){$db->rollBack();throw $e;}
 }
 function listarMeusConvites(PDO $db,int $accountId): array {
     $stmt=$db->prepare('SELECT id,label FROM invitation_groups WHERE responsible_account_id=? AND revoked_at IS NULL ORDER BY id');
     $stmt->execute([$accountId]);
-    return ['ok'=>true,'groups'=>$stmt->fetchAll()];
+    $groups=$stmt->fetchAll();
+    $q=$db->prepare('SELECT 1 FROM invitation_resume r JOIN invitation_groups i ON i.invitation_token_hash=r.invite_hash WHERE r.account_id=? AND r.expires_at>UTC_TIMESTAMP() AND i.revoked_at IS NULL AND i.responsible_account_id IS NULL');
+    $q->execute([$accountId]);return ['ok'=>true,'groups'=>$groups,'pending'=>(bool)$q->fetchColumn()];
 }
 function lerGrupo(PDO $db,int $accountId,int $groupId,bool $admin=false): array {
     if($admin)exigirAdministrador($db,$accountId);
-    $stmt=$db->prepare('SELECT i.id AS group_id,i.label,i.external_invitation_id,i.contact_phone AS group_phone,i.registration_receipt,i.registration_confirmed_at,i.lodging_intent,i.hotel_name,i.arrival_mode,i.table_number,i.table_visible,a.email AS responsible_email,s.response_deadline,g.id,g.display_name,g.contact_phone,g.is_minor,g.attendance,g.revision,g.arrival_override FROM invitation_groups i LEFT JOIN guests g ON g.invitation_group_id=i.id LEFT JOIN accounts a ON a.id=i.responsible_account_id LEFT JOIN event_settings s ON s.id=1 WHERE i.id=? AND i.revoked_at IS NULL'.($admin?'':' AND i.responsible_account_id=?').' ORDER BY g.id');
+    $stmt=$db->prepare('SELECT i.id AS group_id,i.label,i.external_invitation_id,i.contact_phone AS group_phone,i.registration_receipt,i.registration_confirmed_at,i.lodging_intent,i.hotel_name,i.arrival_mode,i.table_number,i.table_visible,a.email AS responsible_email,s.response_deadline,g.id,g.display_name,g.contact_phone,g.is_minor,g.attendance,g.revision,g.arrival_override,g.van_stop,g.van_leg FROM invitation_groups i LEFT JOIN guests g ON g.invitation_group_id=i.id LEFT JOIN accounts a ON a.id=i.responsible_account_id LEFT JOIN event_settings s ON s.id=1 WHERE i.id=? AND i.revoked_at IS NULL'.($admin?'':' AND i.responsible_account_id=?').' ORDER BY g.id');
     $stmt->execute($admin?[$groupId]:[$groupId,$accountId]);$rows=$stmt->fetchAll();
     if(!$rows)throw new FalhaDeAcesso(404,'Convite indisponível.');
     $first=$rows[0];$utc=static fn(?string $v): ?string=>$v===null?null:str_replace(' ','T',$v).'Z';
     $group=['id'=>(int)$first['group_id'],'label'=>$first['label'],'external_id'=>$first['external_invitation_id'],'contact_phone'=>$first['group_phone'],'responsible_email'=>$first['responsible_email'],'deadline'=>$utc($first['response_deadline']),'receipt'=>$first['registration_receipt']===null?null:['protocol'=>$first['registration_receipt'],'confirmed_at'=>$utc($first['registration_confirmed_at'])]];
     $group+=['lodging_intent'=>$first['lodging_intent'],'hotel_name'=>$first['hotel_name'],'arrival_mode'=>$first['arrival_mode'],'table_number'=>($admin||(bool)$first['table_visible'])&&$first['table_number']!==null?(int)$first['table_number']:null];
     if($admin)$group['table_visible']=(bool)$first['table_visible'];
-    $guests=[];foreach($rows as $row)if($row['id']!==null)$guests[]=array_intersect_key($row,array_flip(['id','display_name','contact_phone','is_minor','attendance','revision','arrival_override']));
+    $guests=[];foreach($rows as $row)if($row['id']!==null)$guests[]=array_intersect_key($row,array_flip(['id','display_name','contact_phone','is_minor','attendance','revision','arrival_override','van_stop','van_leg']));
     return ['group'=>$group,'guests'=>$guests];
 }
 
@@ -57,7 +67,7 @@ function salvarConfirmacao(PDO $db,int $accountId,array $body): array {
     try {
         $stmt=$db->query('SELECT response_deadline FROM event_settings WHERE id=1 FOR UPDATE');$settings=$stmt->fetch();
         if(!$settings)throw new RuntimeException('Configuração do evento ausente.');
-        if($settings['response_deadline']!==null && strtotime($settings['response_deadline'].' UTC')<time())throw new FalhaDeAcesso(403,'Prazo de confirmação encerrado.');
+        if($settings['response_deadline']!==null && strtotime($settings['response_deadline'].' UTC')<=time())throw new FalhaDeAcesso(403,'Prazo de confirmação encerrado.');
         $stmt=$db->prepare('SELECT id FROM invitation_groups WHERE id=? AND responsible_account_id=? AND revoked_at IS NULL FOR UPDATE');$stmt->execute([$groupId,$accountId]);if(!$stmt->fetch())throw new FalhaDeAcesso(404,'Convite indisponível.');
         $stmt=$db->prepare('SELECT COUNT(*) FROM guests WHERE invitation_group_id=?');$stmt->execute([$groupId]);
         if((int)$stmt->fetchColumn()!==count($responses))throw new FalhaDeAcesso(409,'Responda por todas as pessoas do grupo. Se o grupo mudou, recarregue.');
@@ -73,9 +83,12 @@ function salvarConfirmacao(PDO $db,int $accountId,array $body): array {
             if($stmt->rowCount()!==1)throw new FalhaDeAcesso(409,'O cadastro mudou. Recarregue antes de salvar.');
         }
         if($hasAttendance&&$contact===null)throw new FalhaDeAcesso(422,'Informe o telefone do responsável se alguém estiver presente.');
+        $db->prepare("UPDATE guests SET van_leg=NULL,van_stop=NULL WHERE invitation_group_id=? AND attendance<>'yes'")->execute([$groupId]);
         $protocol=bin2hex(random_bytes(16));$now=gmdate('Y-m-d H:i:s');
         $stmt=$db->prepare('UPDATE invitation_groups SET contact_phone=?,registration_receipt=?,registration_confirmed_at=? WHERE id=?');$stmt->execute([$contact,$protocol,$now,$groupId]);
         $stmt=$db->prepare("INSERT INTO audit_events(actor_account_id,action,entity_type,entity_id) VALUES (?,'confirm_registration','invitation_group',?)");$stmt->execute([$accountId,$groupId]);
+        eventoDoConvite($db,(int)$groupId,$accountId,'receipt',$protocol);
+        sincronizarPassageiros($db,(int)$groupId);
         $db->commit();return ['ok'=>true,'receipt'=>['protocol'=>$protocol,'confirmed_at'=>str_replace(' ','T',$now).'Z']];
     }catch(Throwable $e){$db->rollBack();throw $e;}
 }

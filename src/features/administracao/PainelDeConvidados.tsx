@@ -1,141 +1,107 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
-import useSessaoDeAcesso from '@/features/autenticacao/SessaoDeAcesso';
-import { grupoDoConvite, idDoConvite, numeroDeConvites, pedirAoConvite } from '@/features/presenca/apiDeConvites';
+import { idDoConvite, pedirAoConvite } from '../presenca/apiDeConvites';
 import ImportacaoDeConvites from './ImportacaoDeConvites';
 import DetalheDoGrupo from './DetalheDoGrupo';
+import ContatoDoConvite from './ContatoDoConvite';
+import FiltrosDeConvidados from './FiltrosDeConvidados';
+import AcoesDaSelecao from './AcoesDaSelecao';
+import { filas, modos, useCaderno } from './caderno';
 
-const gruposDaAdministracao = z.object({ ok: z.literal(true), groups: z.array(grupoDoConvite.extend({ responsible_account_id: idDoConvite.nullable(), responsible_name: z.string().nullable(), whatsapp_contacted_at:z.string().nullish(), external_id: z.string().nullable(), has_receipt: z.boolean(), total: numeroDeConvites, confirmed: numeroDeConvites, declined: numeroDeConvites })), next: idDoConvite.nullable() });
-const operacaoConcluida = z.object({ ok: z.literal(true), group_id: idDoConvite, token: z.string().regex(/^[a-f0-9]{64}$/).nullable() });
-
-export default function PainelDeConvidados() {
-  const { session, loading } = useSessaoDeAcesso();
-  return <main className="caderno-da-organizacao mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-8 sm:py-12">
-    <Link className="underline" to={session?.account?.administrator ? '/administracao' : '/acesso'}>{session?.account?.administrator ? 'Painel da organização' : 'Minha conta'}</Link>
-    <h1 className="font-display text-5xl text-primary">Convidados</h1>
-    {loading ? <p role="status">Verificando acesso…</p> : session?.account?.administrator ? <CadastroDeGrupos key={`${session.account.id}:${session.csrf}`} csrf={session.csrf} /> : <p role="alert">Entre com uma conta administrativa para acessar esta página.</p>}
-  </main>;
-}
-
-function CadastroDeGrupos({ csrf }: { csrf: string }) {
-  const [pagina, setPagina] = useState<z.output<typeof gruposDaAdministracao>>();
-  const [cursores, setCursores] = useState([0]);
-  const [ocupado, setOcupado] = useState(false);
-  const [erro, setErro] = useState('');
-  const [mensagem, setMensagem] = useState('');
-  const [codigoPrivado, setCodigoPrivado] = useState('');
-  const link = codigoPrivado ? `${window.location.origin}/meu-convite#codigo=${codigoPrivado}` : '';
-  const [acao, setAcao] = useState<{ id: number; tipo: 'admin_rotate' | 'admin_transfer' }>();
-  const [params] = useSearchParams();
-  const [filtro, setFiltro] = useState(() => {
-    const situacao = params.get('situacao') ?? 'all';
-    const mesa = params.get('mesa') ?? '';
-    return { search: '', status: ['unclaimed', 'awaiting', 'complete', 'no_email', 'whatsapp_pending'].includes(situacao) ? situacao : 'all', mesa: /^(none|[1-9]\d{0,2})$/.test(mesa) ? mesa : '' }; 
-  });
-  const [detalhe, setDetalhe] = useState<number>();
-  const botaoDoGrupo = useRef<HTMLButtonElement>(null);
-  const grupo = pagina?.groups.find(item => item.id === detalhe);
-  const [versao, setVersao] = useState(0);
-  const cursor = cursores[cursores.length - 1];
-  const buscar = useCallback((after: number) => pedirAoConvite('convites', csrf, { action: 'admin_list', after, search:filtro.search, status:filtro.status, table: filtro.mesa === 'none' ? 'none' : filtro.mesa ? Number(filtro.mesa) : 'all' }, gruposDaAdministracao), [csrf, filtro]);
-  useEffect(() => {
-    let ativo = true;
-    void buscar(cursor).then(resultado => { if (ativo) setPagina(resultado); }).catch((e: Error) => { if (ativo) setErro(e.message); });
-    return () => { ativo = false; };
-  }, [buscar, cursor, versao]);
-  async function alterar(dados: object, limpar?: () => void) {
-    setOcupado(true); setErro(''); setMensagem(''); setCodigoPrivado('');
-    try {
-      const resultado = await pedirAoConvite('convites', csrf, dados, operacaoConcluida);
-      if (resultado.token) setCodigoPrivado(resultado.token);
-      setMensagem(resultado.token ? 'Acesso gerado. Guarde o link ou o código agora; não serão exibidos novamente.' : 'Responsabilidade transferida. O responsável anterior perdeu acesso ao grupo.');
-      limpar?.(); setAcao(undefined);
-      setVersao(v => v + 1);
-    } catch (e) { setErro(e instanceof Error ? e.message : 'Não foi possível concluir.'); }
-    finally { setOcupado(false); }
+const retorno=z.object({ok:z.literal(true),group_id:idDoConvite,token:z.string().regex(/^[a-f0-9]{64}$/).nullable()});
+const texto=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('pt-BR').trim();
+export default function PainelDeConvidados({acompanhamento=false}:{acompanhamento?:boolean}){
+  const {familias,csrf,versao,atualizar,comunicar,busca,hotel,selecionadas,selecionar}=useCaderno();
+  const [params,setParams]=useSearchParams();const [id,abrir]=useState<number>();
+  const [codigo,guardar]=useState('');const [aviso,avisar]=useState('');const [erro,falha]=useState('');
+  const [ocupado,aguardar]=useState(false);const [criar,setCriar]=useState(false);
+  const origem=useRef<HTMLButtonElement|null>(null);const painel=useRef<HTMLDivElement>(null);
+  const filtro=params.get('situacao')??'all';const mesa=params.get('mesa');const transporte=params.get('transporte');const ponto=params.get('ponto');
+  const criterio=Object.prototype.hasOwnProperty.call(filas,filtro)?filas[filtro]:filas.all;
+  const corresponde=(campo:string,valor:boolean)=>!params.get(campo)||params.get(campo)===(valor?'yes':'no');
+  const filtradas=familias.filter(f=>criterio.atende(f)&&(!mesa||String(f.table_number??'none')===mesa)
+    &&(!hotel||(f.lodging_intent==='yes'&&(f.hotel_name??'\u0000')===hotel))
+    &&corresponde('email',f.has_email)&&corresponde('vinculo',!!f.responsible_account_id)&&corresponde('contato',!!f.whatsapp_contacted_at)
+    &&(!transporte||f.presentes.some(p=>p.mode===transporte&&(!ponto||ponto==='all'||(p.van_stop??'none')===ponto)))
+    &&(!busca||texto([f.id,f.label,f.external_id,f.responsible_name,...f.people.map(p=>p.display_name)].join(' ')).includes(texto(busca))));
+  const paginas=Math.max(1,Math.ceil(filtradas.length/20));const pagina=Math.min(paginas,Math.max(1,Math.floor(Number(params.get('pagina'))||1)));
+  const visiveis=filtradas.slice((pagina-1)*20,pagina*20);const grupo=familias.find(f=>f.id===id);
+  const indice=filtradas.findIndex(f=>f.id===id);const marcadas=familias.filter(f=>selecionadas.includes(f.id));
+  const paginaMarcada=visiveis.length>0&&visiveis.every(f=>selecionadas.includes(f.id));
+  function mudarPagina(n:number){const p=new URLSearchParams(params);p.set('pagina',String(n));setParams(p,{replace:true});}
+  function mudarFicha(n?:number){
+    abrir(n);guardar('');avisar('');falha('');painel.current?.scrollTo(0,0);
+    if(n){const pos=filtradas.findIndex(f=>f.id===n);if(pos>=0)mudarPagina(1+Math.floor(pos/20));}
   }
-  const acessoGerado = codigoPrivado && <section className="space-y-3 border-y py-4" aria-label="Acesso privado gerado">
-    <p className="text-sm">Envie em privado um dos formatos. Eles dão acesso ao mesmo convite.</p>
-    {([{ nome: 'Link', valor: link }, { nome: 'Código', valor: codigoPrivado }] as const).map(({ nome, valor }) => <div key={nome} className="flex flex-wrap items-end gap-2">
-      <label className="min-w-0 grow basis-40">{nome} do convite<input readOnly value={valor} onFocus={e => e.currentTarget.select()} className="block min-h-11 w-full rounded border p-2" /></label>
-      <Button type="button" variant="outline" onClick={async () => {
-        try { await navigator.clipboard.writeText(valor); setMensagem(`${nome} copiado.`); }
-        catch { setMensagem('Selecione o campo para copiar manualmente.'); }
-      }}>Copiar {nome.toLowerCase()}</Button>
-    </div>)}
-  </section>;
-  return <>
-    <p className="text-muted-foreground">Busque qualquer pessoa e gerencie o convite da família em um só lugar.</p>
-    <ImportacaoDeConvites csrf={csrf} aoImportar={() => { setCursores([0]); setVersao(v => v + 1); }} />
-    <details className="rounded border p-4"><summary className="min-h-10 cursor-pointer font-medium">Criar grupo manualmente</summary>
-    <form className="space-y-4" onSubmit={e => {
-      e.preventDefault(); const form = e.currentTarget; const dados = new FormData(form);
-      const guests = String(dados.get('guests') ?? '').split(/\r?\n/).map(nome => nome.trim()).filter(Boolean);
-      void alterar({ action: 'admin_create', label: String(dados.get('label') ?? '').trim(), guests }, () => form.reset());
-    }}>
-
-      <label className="block">Nome do grupo<input name="label" required maxLength={160} className="mt-1 block w-full rounded border p-2" /></label>
-      <label className="block">Convidados, um por linha<textarea name="guests" required maxLength={16100} rows={4} className="mt-1 block w-full rounded border p-2" /></label>
-      <Button disabled={ocupado}>Criar grupo e gerar acesso</Button>
-    </form></details>
-    {!grupo && <>{mensagem && <p role="status">{mensagem}</p>}{acessoGerado}{erro && <p role="alert" className="text-destructive">{erro}</p>}</>}
-    <section className="space-y-4">
-      <h2 className="font-display text-3xl">Grupos cadastrados</h2>
-      <form className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]" onSubmit={e => {
-        e.preventDefault(); const dados = new FormData(e.currentTarget);
-        setFiltro({ search: String(dados.get('busca') ?? '').trim(), status: String(dados.get('situacao') ?? 'all'), mesa: dados.has('sem-mesa') ? 'none' : String(dados.get('mesa') ?? '') });
-        setCursores([0]); setPagina(undefined); setAcao(undefined); setDetalhe(undefined); setErro('');
-      }}>
-        <label className="min-w-0 flex-1">Família, convidado ou ID<input name="busca" type="search" maxLength={160} className="mt-1 block min-h-11 w-full rounded border p-2" /></label>
-        <label>Mesa<input name="mesa" className="mt-1 block min-h-11 w-24 rounded border p-2" type="number" min={1} max={999} step={1} defaultValue={filtro.mesa==='none'?'':filtro.mesa}/></label><label className="flex min-h-11 items-center gap-2"><input name="sem-mesa" type="checkbox" defaultChecked={filtro.mesa==='none'}/> Sem mesa</label>
-      <label>Situação<select name="situacao" defaultValue={filtro.status} className="mt-1 block min-h-11 rounded border p-2"><option value="all">Todas</option><option value="unclaimed">Sem responsável</option><option value="no_email">Sem e-mail disponível</option><option value="whatsapp_pending">Sem resposta e sem contato por WhatsApp</option><option value="awaiting">Sem comprovante</option><option value="pending">Pendentes</option><option value="partial">Em andamento</option><option value="complete">Com comprovante</option></select></label>
-        <Button variant="outline" disabled={ocupado}>Buscar</Button>
-      </form>
-      {!pagina && !erro && <p role="status">Carregando grupos…</p>}
-      {pagina?.groups.length === 0 && <p>Nenhum grupo nesta página.</p>}
-      {!!pagina?.groups.length && <table className="lista-de-convidados w-full table-fixed border-y text-left">
-        <caption className="sr-only">Grupos de convidados, responsáveis e situação de presença</caption>
-        <colgroup><col className="w-[55%] md:w-[34%]" /><col className="hidden w-[23%] md:table-column" /><col className="hidden w-[18%] md:table-column" /><col /></colgroup>
-        <thead><tr><th scope="col">Família</th><th scope="col" className="hidden md:table-cell">Responsável</th><th scope="col" className="hidden md:table-cell">Confirmados</th><th scope="col">Situação</th></tr></thead>
-        <tbody>{pagina.groups.map(item => <tr key={item.id}>
-          <th scope="row"><button type="button" aria-haspopup="dialog" className="block min-h-11 w-full break-words text-left font-semibold text-primary underline decoration-transparent underline-offset-4 hover:decoration-current focus-visible:decoration-current" onClick={e => { botaoDoGrupo.current = e.currentTarget; setErro(''); setMensagem(''); setCodigoPrivado(''); setDetalhe(item.id); }}>{item.label}<span className="block break-all text-xs font-normal text-muted-foreground">Convite {item.external_id ?? item.id}</span></button></th>
-          <td className="hidden break-words md:table-cell">{item.responsible_name ?? '—'}</td>
-          <td className="hidden tabular-nums md:table-cell">{item.confirmed} / {item.total}</td>
-          <td><span className={item.has_receipt ? 'situacao-convite situacao-convite--confirmado' : 'situacao-convite'}>{item.has_receipt ? 'Com comprovante' : !item.responsible_account_id ? 'Sem responsável' : item.confirmed + item.declined ? 'Em andamento' : 'Aguardando resposta'}</span><span className="mt-1 block text-xs text-muted-foreground md:hidden">{item.confirmed}/{item.total} confirmados</span></td>
-        </tr>)}</tbody>
-      </table>}
-      <Sheet open={!!grupo} onOpenChange={aberto => { if (!aberto && !ocupado) { setDetalhe(undefined); setAcao(undefined); setCodigoPrivado(''); setMensagem(''); setErro(''); } }}>
-      {grupo && <SheetContent className="painel-do-grupo w-full overflow-y-auto bg-white px-5 py-7 sm:max-w-xl sm:px-8" onCloseAutoFocus={e => { e.preventDefault(); botaoDoGrupo.current?.focus(); }}>
-        <SheetTitle className="break-words pr-9 font-display text-3xl text-primary">{grupo.label}</SheetTitle>
-        <SheetDescription className="break-words">Convite {grupo.external_id ?? grupo.id} · {grupo.confirmed} confirmados de {grupo.total}</SheetDescription>
-        {mensagem && <p role="status">{mensagem}</p>}{erro && <p role="alert" className="text-destructive">{erro}</p>}{acessoGerado}
-        <div className="border-y py-4">
-        {acao?.id === grupo.id ? <form className="space-y-3" onSubmit={e => {
-          e.preventDefault(); const email = new FormData(e.currentTarget).get('email');
-          void alterar({ action: acao.tipo, group_id: grupo.id, ...(acao.tipo === 'admin_transfer' ? { email } : {}) });
-        }}>
-          <p>{acao.tipo === 'admin_transfer' ? 'A conta anterior perderá acesso, e o link anterior será invalidado.' : 'O link e o código anteriores deixarão de funcionar.'}</p>
-          {acao.tipo === 'admin_transfer' && <label className="block">E-mail da nova conta verificada<input type="email" name="email" required maxLength={254} className="block w-full rounded border p-2" /></label>}
-          <div className="flex flex-wrap gap-2"><Button disabled={ocupado}>Confirmar</Button><Button disabled={ocupado} type="button" variant="outline" onClick={() => setAcao(undefined)}>Cancelar</Button></div>
-        </form> : <Button disabled={ocupado} variant="outline" onClick={() => setAcao({ id: grupo.id, tipo: grupo.responsible_account_id === null ? 'admin_rotate' : 'admin_transfer' })}>{grupo.responsible_account_id === null ? 'Gerar acesso' : 'Transferir responsabilidade'}</Button>}
-        </div>
-        <section className="space-y-2 rounded border p-3" aria-label="Acompanhamento por WhatsApp">
-           <h3 className="font-semibold">Contato por WhatsApp</h3>
-           <p className="text-sm">{grupo.whatsapp_contacted_at ? 'Contato registrado manualmente.' : 'Nenhum contato registrado.'}</p>
-           <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" onClick={async()=>{try{await navigator.clipboard.writeText(`Olá, ${grupo.label}! Passando para lembrar do nosso casamento. Se ainda não responderam, abram o convite que enviamos ou acessem ${window.location.origin}/meu-convite. Qualquer dúvida, falem com a gente! Victória e Flávio`);setMensagem('Recado copiado. Nenhuma mensagem foi enviada.');}catch{setErro('Não foi possível copiar o recado.');}}}>Copiar lembrete</Button>
-           <Button type="button" variant="outline" disabled={ocupado} onClick={async()=>{setOcupado(true);setErro('');try{await pedirAoConvite('convites',csrf,{action:'admin_whatsapp_contact',group_id:grupo.id,contacted:!grupo.whatsapp_contacted_at},z.object({ok:z.literal(true)}));setMensagem(grupo.whatsapp_contacted_at?'Registro desfeito.':'Contato registrado.');setVersao(v=>v+1);}catch(e){setErro(e instanceof Error?e.message:'Não foi possível atualizar o contato.');}finally{setOcupado(false);}}}>{grupo.whatsapp_contacted_at?'Desfazer registro':'Registrar contato feito'}</Button></div>
-         </section>
-         <DetalheDoGrupo key={grupo.id} id={grupo.id} csrf={csrf} aoAlterar={() => setVersao(v => v + 1)} />
-      </SheetContent>}
-      </Sheet>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="mr-auto text-sm text-muted-foreground" aria-live="polite">Página {cursores.length}{pagina ? ` · ${pagina.groups.length} grupos` : ''}</span>
-        <Button variant="outline" disabled={ocupado || cursores.length === 1} onClick={() => { setPagina(undefined); setAcao(undefined); setDetalhe(undefined); setErro(''); setCursores(cursores.slice(0, -1)); }}>Anterior</Button>
-        <Button variant="outline" disabled={ocupado || !pagina?.next} onClick={() => { const next = pagina?.next; if (next) { setPagina(undefined); setAcao(undefined); setDetalhe(undefined); setErro(''); setCursores([...cursores, next]); } }}>Próxima</Button>
+  async function alterar(body:object){
+    if(ocupado)return;aguardar(true);falha('');avisar('');guardar('');
+    try{
+      const r=await pedirAoConvite('convites',csrf,body,retorno);
+      abrir(r.group_id);guardar(r.token??'');avisar(r.token?'Link pronto. Copie agora, pois ele só aparece desta vez.':'Responsabilidade transferida. A família precisa responder novamente.');
+      setCriar(false);atualizar();painel.current?.scrollTo(0,0);
+    }catch(e){falha(e instanceof Error?e.message:'Operação indisponível.');}finally{aguardar(false);}
+  }
+  async function copiar(valor:string){try{await navigator.clipboard.writeText(valor);avisar('Copiado. O envio continua manual.');}catch{falha('Não foi possível copiar. Selecione o texto manualmente.');}}
+  const link=`${location.origin}/meu-convite#codigo=${codigo}`;
+  const feedback=<>{aviso&&<p role="status">{aviso}</p>}{erro&&<p role="alert">{erro}</p>}{codigo&&<section className="space-y-2 rounded border bg-white p-3">
+    {([['Link',link],['Código',codigo]] as const).map(([nome,valor])=><div className="flex flex-wrap gap-2" key={nome}><input aria-label={nome} className="controle min-w-0 grow" readOnly value={valor} onFocus={e=>e.currentTarget.select()}/><Button variant="outline" onClick={()=>void copiar(valor)}>Copiar {nome.toLowerCase()}</Button></div>)}
+    <Button variant="ghost" onClick={()=>{guardar('');avisar('');}}>Ocultar acesso</Button>
+  </section>}</>;
+  return <main>
+    <div className="linha-titulo"><h1>{acompanhamento?'Convites':'Convidados'}</h1><Button onClick={()=>setCriar(!criar)}>{criar?'Cancelar':'+ Nova família'}</Button></div>
+    {criar&&<form className="folha grid gap-3 p-4" onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);void alterar({action:'admin_create',recipient:data.get('recipient'),phone:data.get('phone'),label:String(data.get('label')).trim(),guests:String(data.get('guests')).split(/\r?\n/).map(n=>n.trim()).filter(Boolean)});}}>
+      <label>Nome da família<input className="controle block w-full" name="label" required maxLength={160}/></label>
+      <div className="grid gap-3 sm:grid-cols-2"><label>Quem recebe (opcional)<input className="controle block w-full" name="recipient" maxLength={160}/></label><label>WhatsApp com DDD (opcional)<input type="tel" className="controle block w-full" name="phone" maxLength={32}/></label></div>
+      <label>Um convidado por linha<textarea className="controle block w-full" name="guests" required maxLength={16100}/></label><Button disabled={ocupado}>Criar família e gerar acesso</Button>
+    </form>}
+    {!grupo&&feedback}
+    {acompanhamento&&<Button variant="outline" disabled={!filtradas.some(f=>filas.first.atende(f))} onClick={e=>{origem.current=e.currentTarget;mudarFicha(filtradas.find(f=>filas.first.atende(f))?.id);}}>Iniciar distribuição · {filtradas.filter(f=>filas.first.atende(f)).length} sem contato</Button>}
+    <FiltrosDeConvidados acompanhamento={acompanhamento}/>
+    {!!marcadas.length&&<AcoesDaSelecao grupos={marcadas} ocultas={marcadas.filter(f=>!filtradas.includes(f)).length} destino={params.get('destino')??''}/>}
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"><strong aria-live="polite">{filtradas.length} de {familias.length} famílias</strong>
+      {!!visiveis.length&&<><button className="underline" onClick={()=>selecionar(paginaMarcada?selecionadas.filter(n=>!visiveis.some(f=>f.id===n)):[...new Set([...selecionadas,...visiveis.map(f=>f.id)])])}>{paginaMarcada?'Desmarcar página':'Selecionar página'}</button>
+      {paginas>1&&<button className="underline" onClick={()=>selecionar(filtradas.map(f=>f.id))}>Selecionar todos ({filtradas.length})</button>}</>}
+      {acompanhamento?<span>WhatsApp · registro manual ou por lote, sem confirmação de leitura</span>:<ImportacaoDeConvites csrf={csrf} aoImportar={atualizar}/>}
+    </div>
+    {!visiveis.length?<p className="folha p-5">{familias.length?'Nenhuma família corresponde aos filtros.':'Cadastre uma família ou importe a lista.'}</p>:<table className="familias"><caption className="sr-only">Convites por família</caption>
+      <thead><tr><th aria-label="Seleção"/><th>Família</th><th>Acesso</th><th>Presença</th><th>WhatsApp</th><th>{acompanhamento?'E-mail':'Mesa'}</th><th>{acompanhamento?'Ação sugerida':'Transporte'}</th></tr></thead>
+      <tbody>{visiveis.map(f=><tr key={f.id} data-marcada={selecionadas.includes(f.id)}>
+        <td><label className="grid min-h-11 place-items-center"><input aria-label={`Selecionar ${f.label}`} type="checkbox" checked={selecionadas.includes(f.id)} onChange={e=>selecionar(e.target.checked?[...selecionadas,f.id]:selecionadas.filter(n=>n!==f.id))}/></label></td>
+        <th scope="row"><button aria-haspopup="dialog" className="w-full text-left" onClick={e=>{origem.current=e.currentTarget;mudarFicha(f.id);}}>{f.label}<small>{f.external_id??`#${f.id}`} · {f.total} {f.total===1?'pessoa':'pessoas'}</small></button></th>
+        <td>{f.responsible_account_id?'Vinculado':'Sem vínculo'}<small>{f.responsible_name}</small></td>
+        <td><span className="selo" data-tom={f.confirmed?'verde':f.reconfirmar?'ocre':''}>{f.situacao}</span></td>
+        <td>{f.whatsapp_contacted_at?new Date(f.whatsapp_contacted_at).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'}):'Sem registro'}</td>
+        <td>{acompanhamento?(f.has_email?'Com e-mail':'Sem e-mail'):f.table_number?`Mesa ${f.table_number} · ${f.table_visible?'divulgada':'privada'}`:'Sem mesa'}</td>
+        <td>{acompanhamento?(f.needs_review?'Conferir envio':f.has_receipt?'Concluído':f.reconfirmar?'Reconfirmar':f.responsible_account_id?'Lembrar':f.whatsapp_contacted_at?'Acompanhar':'Convidar'):[...new Set(f.presentes.map(p=>modos[p.mode]))].join(' · ')||'—'}</td>
+      </tr>)}</tbody></table>}
+    <div className="flex flex-wrap items-center justify-end gap-3"><span className="mr-auto">Página {pagina} de {paginas}</span>{[-1,1].map(delta=><Button variant="outline" key={delta} disabled={delta<0?pagina===1:pagina===paginas} onClick={()=>{mudarPagina(pagina+delta);window.scrollTo(0,0);}}>{delta<0?'Anterior':'Próxima'}</Button>)}</div>
+    <Sheet open={!!grupo} onOpenChange={v=>{if(!v&&!ocupado)mudarFicha();}}>{grupo&&<SheetContent ref={painel} className="painel-do-grupo w-full space-y-4 overflow-y-auto bg-white px-4 py-6 sm:max-w-xl sm:px-7" onCloseAutoFocus={e=>{e.preventDefault();if(origem.current?.isConnected)origem.current.focus({preventScroll:true});else document.querySelector<HTMLInputElement>('input[type=search]')?.focus();}}>
+      <SheetTitle className="pr-9 font-display text-3xl">{grupo.label}</SheetTitle><SheetDescription>Convite {grupo.external_id??grupo.id} · {grupo.situacao}</SheetDescription>
+      <div className="flex flex-wrap gap-2">{[-1,1].map(delta=><Button key={delta} variant="outline" disabled={ocupado||indice<0||!filtradas[indice+delta]} onClick={()=>mudarFicha(filtradas[indice+delta].id)}>{delta<0?'← Anterior':'Próxima →'}</Button>)}
+        <Button disabled={!grupo.has_email} onClick={()=>comunicar({ids:[grupo.id],modelo:grupo.reconfirmar?'reconfirm':grupo.has_receipt?'message':'reminder'})}>Preparar e-mail</Button>
       </div>
-    </section>
-  </>;
+      {!grupo.responsible_account_id&&<ContatoDoConvite key={grupo.id} grupo={grupo} link={codigo?link:''} copiar={copiar} ocupado={ocupado} gerar={()=>{if(window.confirm(`Gerar link para ${grupo.label}? O link anterior deixará de funcionar.`))void alterar({group_id:grupo.id,action:'admin_rotate'});}} proxima={async()=>{
+        if(!window.confirm(`Você enviou o convite de ${grupo.label} pelo WhatsApp?`))return;
+        aguardar(true);try{await pedirAoConvite('convites',csrf,{action:'admin_whatsapp_contact',group_id:grupo.id,contacted:true},z.object({ok:z.literal(true)}));const seguinte=filtradas.find(f=>f.id!==grupo.id&&filas.first.atende(f));mudarFicha(seguinte?.id);atualizar();if(!seguinte)avisar('Distribuição concluída neste filtro.');}catch(e){falha(e instanceof Error?e.message:'Confira o contato.');}finally{aguardar(false);}
+      }}/>}
+      {feedback}
+      <DetalheDoGrupo key={`${grupo.id}:${versao}`} id={grupo.id} csrf={csrf} aoAlterar={atualizar}/>
+      <section className="space-y-2 border-t pt-3"><strong>WhatsApp · {grupo.whatsapp_contacted_at?'contato registrado':'sem registro'}</strong>
+        <div className="flex flex-wrap gap-2">{grupo.responsible_account_id&&!grupo.has_receipt&&<Button variant="outline" onClick={()=>void copiar(`Olá, ${grupo.label}! Podem ${grupo.reconfirmar?'reconfirmar':'responder'} pelo convite que enviamos? ${location.origin}/meu-convite. Com carinho, Victória e Flávio`)}>Copiar lembrete</Button>}
+        <Button disabled={ocupado} variant="outline" onClick={async()=>{
+          if(!window.confirm(`${grupo.whatsapp_contacted_at?'Desfazer':'Registrar'} contato manual de ${grupo.label}?`))return;
+          aguardar(true);try{await pedirAoConvite('convites',csrf,{action:'admin_whatsapp_contact',group_id:grupo.id,contacted:!grupo.whatsapp_contacted_at},z.object({ok:z.literal(true)}));atualizar();avisar('Contato atualizado.');}catch(e){falha(e instanceof Error?e.message:'Erro no registro.');}finally{aguardar(false);}
+        }}>{grupo.whatsapp_contacted_at?'Desfazer registro':'Registrar contato feito'}</Button></div>
+      </section>
+      <details hidden={!grupo.responsible_account_id} key={grupo.id}><summary>Transferir responsabilidade</summary>
+        <form className="grid gap-3" onSubmit={e=>{e.preventDefault();const email=new FormData(e.currentTarget).get('email');if(window.confirm(`Confirmar alteração de acesso de ${grupo.label}?`))void alterar({group_id:grupo.id,action:grupo.responsible_account_id?'admin_transfer':'admin_rotate',email});}}>
+          {grupo.responsible_account_id?<><p>A conta anterior perderá acesso. O comprovante será invalidado, a mesa ficará privada e as preferências serão apagadas.</p><label>E-mail da nova conta verificada<input type="email" required maxLength={254} name="email" className="controle block w-full"/></label></>:<p>O código e o link anteriores deixarão de funcionar.</p>}
+          <Button disabled={ocupado}>{grupo.responsible_account_id?'Confirmar transferência':'Gerar acesso'}</Button>
+        </form>
+      </details>
+    </SheetContent>}</Sheet>
+  </main>;
 }

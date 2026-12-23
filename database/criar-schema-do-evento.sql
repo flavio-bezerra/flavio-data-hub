@@ -1,5 +1,5 @@
 -- ============================================================
--- Cria o schema inicial do portal (migracoes 001-006), sem convidados.
+-- Cria o schema inicial do portal (migracoes 001-011), sem convidados.
 --
 -- USO SEGURO:
 -- 1. Confirme que DATABASE() e exatamente o banco configurado em
@@ -79,6 +79,8 @@ CREATE TABLE IF NOT EXISTS guests (
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     contact_phone VARCHAR(16) NULL,
     arrival_override ENUM('undecided','car','app','van') NULL,
+    van_stop ENUM('hotel1','hotel2') NULL,
+    van_leg ENUM('out','back','both') NULL,
     FOREIGN KEY (invitation_group_id) REFERENCES invitation_groups(id),
     FOREIGN KEY (updated_by) REFERENCES accounts(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -129,6 +131,8 @@ CREATE TABLE IF NOT EXISTS event_settings (
     event_at DATETIME NOT NULL,
     response_deadline DATETIME NULL,
     food_retention_days SMALLINT UNSIGNED NOT NULL DEFAULT 30,
+    site_phase VARCHAR(24) NOT NULL DEFAULT 'save_date',
+    phase_revision INT UNSIGNED NOT NULL DEFAULT 0,
     revision INT UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -230,10 +234,96 @@ CREATE TABLE IF NOT EXISTS event_email_dispatches (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Sementes tecnicas; nao insere contas, convidados ou dados pessoais.
+CREATE TABLE IF NOT EXISTS family_communications (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    group_id BIGINT UNSIGNED NOT NULL,
+    actor_id BIGINT UNSIGNED NOT NULL,
+    kind VARCHAR(32) NOT NULL,
+    outcome ENUM('recorded','undone','reserved','accepted','unknown','not_attempted') NOT NULL,
+    dispatch_id CHAR(36) CHARACTER SET ascii NULL,
+    created_at DATETIME NOT NULL,
+    UNIQUE KEY family_dispatch (dispatch_id,group_id),
+    KEY family_timeline (group_id,id),
+    FOREIGN KEY (group_id) REFERENCES invitation_groups(id),
+    FOREIGN KEY (actor_id) REFERENCES accounts(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 INSERT IGNORE INTO event_settings (id, event_at, response_deadline, food_retention_days)
 VALUES (1, '2027-10-10 16:30:00', NULL, 30);
 
 INSERT IGNORE INTO assistant_publication (id)
 VALUES (1);
+
+-- Aplicar em instalação existente após 007 e backup. Para instalação nova usar o consolidado.
+CREATE TABLE IF NOT EXISTS invitation_contacts (
+ group_id BIGINT UNSIGNED PRIMARY KEY, recipient VARCHAR(160) NOT NULL, phone VARCHAR(16) NOT NULL,
+ revision INT UNSIGNED NOT NULL DEFAULT 1, FOREIGN KEY(group_id) REFERENCES invitation_groups(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS invitation_resume (
+ account_id BIGINT UNSIGNED PRIMARY KEY, invite_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ expires_at DATETIME NOT NULL, FOREIGN KEY(account_id) REFERENCES accounts(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS event_campaigns (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, author_id BIGINT UNSIGNED NOT NULL,
+ audience VARCHAR(32) NOT NULL, subject VARCHAR(140) NOT NULL, message TEXT NOT NULL,
+ due_at DATETIME NOT NULL, state ENUM('draft','approved','paused','closed') NOT NULL DEFAULT 'draft',
+ approved_by BIGINT UNSIGNED NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(author_id) REFERENCES accounts(id), FOREIGN KEY(approved_by) REFERENCES accounts(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS event_outbox (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, campaign_id BIGINT UNSIGNED NULL,
+ group_id BIGINT UNSIGNED NOT NULL, owner_id BIGINT UNSIGNED NOT NULL, actor_id BIGINT UNSIGNED NOT NULL,
+ category VARCHAR(32) NOT NULL, event_key VARCHAR(100) CHARACTER SET ascii NOT NULL,
+ state ENUM('queued','reserved','accepted','unknown','skipped') NOT NULL DEFAULT 'queued',
+ dispatch_id CHAR(36) CHARACTER SET ascii NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ attempted_at DATETIME NULL, UNIQUE KEY once_per_family(group_id,event_key), UNIQUE KEY event_attempt(dispatch_id),
+ KEY pending_events(state,id), FOREIGN KEY(campaign_id) REFERENCES event_campaigns(id),
+ FOREIGN KEY(group_id) REFERENCES invitation_groups(id), FOREIGN KEY(owner_id) REFERENCES accounts(id), FOREIGN KEY(actor_id) REFERENCES accounts(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS event_trips (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, leg ENUM('out','back') NOT NULL, stop_code ENUM('hotel1','hotel2') NOT NULL,
+ starts_at DATETIME NOT NULL, seats SMALLINT UNSIGNED NOT NULL, published BOOLEAN DEFAULT FALSE NOT NULL,
+ UNIQUE KEY unique_trip(leg,stop_code,starts_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS event_passengers (
+ guest_id BIGINT UNSIGNED NOT NULL, leg ENUM('out','back') NOT NULL, trip_id BIGINT UNSIGNED NOT NULL,
+ PRIMARY KEY(guest_id,leg), FOREIGN KEY(trip_id) REFERENCES event_trips(id), FOREIGN KEY(guest_id) REFERENCES guests(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS event_arrivals (
+ guest_id BIGINT UNSIGNED PRIMARY KEY, checked_by BIGINT UNSIGNED NOT NULL, checked_at DATETIME NOT NULL,
+ FOREIGN KEY(guest_id) REFERENCES guests(id), FOREIGN KEY(checked_by) REFERENCES accounts(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 009: após 008 e backup. O código original só passa pela resposta de emissão.
+CREATE TABLE IF NOT EXISTS whatsapp_distribution (
+ batch_id CHAR(24) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ group_id BIGINT UNSIGNED NOT NULL, invitation_ref VARCHAR(82) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ audience VARCHAR(32) NOT NULL, created_by BIGINT UNSIGNED NOT NULL, created_at DATETIME NOT NULL,
+ result VARCHAR(20) NOT NULL DEFAULT 'PENDENTE', occurred_at DATETIME NULL, reviewed_by BIGINT UNSIGNED NULL,
+ open_group BIGINT UNSIGNED NULL,
+ PRIMARY KEY(batch_id,group_id), UNIQUE KEY wa_reference(batch_id,invitation_ref), UNIQUE KEY wa_open(open_group),
+ KEY wa_group(group_id,created_at), FOREIGN KEY(group_id) REFERENCES invitation_groups(id),
+ FOREIGN KEY(created_by) REFERENCES accounts(id), FOREIGN KEY(reviewed_by) REFERENCES accounts(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 011 · Lista privada da organização
+CREATE TABLE IF NOT EXISTS event_tasks (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ title VARCHAR(120) NOT NULL, owner_id BIGINT UNSIGNED NULL, due_on DATE NULL,
+ state VARCHAR(16) NOT NULL DEFAULT 'open', notes VARCHAR(1000) NOT NULL DEFAULT '',
+ revision INT UNSIGNED NOT NULL DEFAULT 0,
+ updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ KEY tasks_state_due(state,due_on), FOREIGN KEY(owner_id) REFERENCES accounts(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT IGNORE INTO event_tasks(id,title,state) VALUES
+ (1,'Definir o custeio das vans pelo casal','done'),
+ (2,'Confirmar horários, pontos de encontro e lotação das vans','open'),
+ (3,'Definir quem poderá usar as vans','open'),
+ (4,'Validar a entrada do espaço no mapa','open'),
+ (5,'Definir orientações sobre crianças e acompanhantes','open'),
+ (6,'Confirmar o horário de encerramento','open'),
+ (7,'Conferir links de reserva dos dois hotéis','open'),
+ (8,'Conferir o guia antes de avisar as famílias','open'),
+ (9,'Organizar o álbum após a festa','open');
 
 SELECT 'Schema inicial criado/verificado. Rode verificar-migracoes-producao.sql antes do deploy.' AS status;

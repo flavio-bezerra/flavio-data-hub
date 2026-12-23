@@ -16,11 +16,20 @@ function importarConvites(PDO $db,int $actor,array $body): array {
             $group=&$groups[$key];$folded=mb_strtolower($name,'UTF-8');
             if($label===''||$name===''||mb_strlen($label,'UTF-8')>160||mb_strlen($name,'UTF-8')>160||$label!==$group['label']||($person!==''&&!preg_match('/^[A-Za-z0-9._-]{1,80}$/D',$person)))$group['issues']['inconsistente']='Nome, grupo ou identificador inconsistente.';
             if(($person!==''&&isset($group['people'][$person]))||(isset($group['names_seen'][$folded])&&($person===''||$group['names_seen'][$folded]===false)))$group['issues']['duplicado']='Pessoa duplicada; para homônimos use IDs de pessoa distintos.';
+            $recipient=trim($row['responsavel_convite']??'');$number=trim($row['whatsapp']??'');
+            if($recipient!==''||$number!==''){
+                try{
+                    if(preg_match('/^55[1-9]\d{9,10}$/D',$number))$number='+'.$number;
+                    $phone=telefoneDoConvite($number);
+                    if(!$phone||isset($group['contact'])||!$recipient||preg_match('/^\+55(?![1-9]\d{9,10}$)/D',$phone))throw new FalhaDeAcesso(422,'Contato inválido.');
+                    $group['contact']=[nomeDoConvidado($recipient,false),$phone];
+                }catch(FalhaDeAcesso){$group['issues']['contact']='Preencha nome e WhatsApp juntos, uma única vez na família. Confira o DDD e o país.';}
+            }
             if($person!=='')$group['people'][$person]=true;
             $group['names_seen'][$folded]=($group['names_seen'][$folded]??true)&&$person!=='';
             $group['names'][]=[$person,$name];unset($group);
         }
-        $find=$db->prepare('SELECT import_fingerprint FROM invitation_groups WHERE external_invitation_id=?');
+        $find=$db->prepare('SELECT i.import_fingerprint,c.phone,c.recipient FROM invitation_groups i LEFT JOIN invitation_contacts c ON c.group_id=i.id WHERE i.external_invitation_id=?');
         $preview=[];$new=[];
         foreach($groups as $group){
             sort($group['names']);
@@ -28,7 +37,8 @@ function importarConvites(PDO $db,int $actor,array $body): array {
             $find->execute([$group['id']]);$existing=$find->fetch();
             if(count($group['names'])>100)$group['issues']['limite']='Acima de 100 pessoas no grupo.';
             $status=$group['issues']?'invalid':($existing?($existing['import_fingerprint']===$fingerprint?'unchanged':'conflict'):'new');
-            $preview[]=['id'=>$group['id'],'label'=>$group['label'],'count'=>count($group['names']),'status'=>$status,'issues'=>array_values($group['issues'])];
+            if($status==='unchanged'&&isset($group['contact'])&&$group['contact']!==[$existing['recipient'],$existing['phone']]){$status='conflict';$group['issues'][]='Contato diferente. Corrija na ficha.';}
+            $preview[]=['id'=>$group['id'],'label'=>$group['label'],'count'=>count($group['names']),'status'=>$status,'issues'=>array_values($group['issues']),'recipient'=>$group['contact'][0]??null,'phone'=>$group['contact'][1]??null];
             if($status==='new')$new[]=[$group,$fingerprint];
         }
         $digest=hash('sha256',json_encode([$rows,$preview],JSON_THROW_ON_ERROR));
@@ -41,6 +51,7 @@ function importarConvites(PDO $db,int $actor,array $body): array {
             // O token inicial não é entregue; o painel emite o link quando solicitado.
             $insertGroup->execute([$group['label'],hash('sha256',random_bytes(32)),$group['id'],$fingerprint]);$id=(int)$db->lastInsertId();
             foreach($group['names'] as [, $name])$insertGuest->execute([$id,$name]);
+            if(isset($group['contact']))$db->prepare('INSERT INTO invitation_contacts(group_id,recipient,phone) VALUES (?,?,?)')->execute([$id,...$group['contact']]);
             $audit->execute([$actor,$id]);
         }
         $db->commit();return ['ok'=>true,'created'=>count($new)];
@@ -59,7 +70,7 @@ function lerCsvDeConvites(mixed $csv): array {
     $delimiter=str_contains($header,';')?';':',';
     $columns=array_map('trim',str_getcsv($header,$delimiter,'"',''));
     $mandatory=['id_convite','grupo_familia','nome'];
-    if($columns!==$mandatory&&$columns!==[...$mandatory,'id_pessoa'])throw new FalhaDeAcesso(422,'Use as colunas do modelo: id_convite, grupo_familia, nome e id_pessoa opcional.');
+    if(!in_array($columns,[$mandatory,[...$mandatory,'id_pessoa'],[...$mandatory,'id_pessoa','responsavel_convite','whatsapp']],true))throw new FalhaDeAcesso(422,'Use o modelo de 6 colunas ou o original com 3 ou 4 colunas.');
     $cell='(?:"(?:[^"\r\n]|"")*"|[^"'.$delimiter.'\r\n]*)';
     $pattern='/^'.$cell.'(?:'.$delimiter.$cell.')*$/D';
     $rows=[];

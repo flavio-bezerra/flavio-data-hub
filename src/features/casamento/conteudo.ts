@@ -12,24 +12,54 @@ export const casamento = {
   recepcao: "Recepção a seguir no mesmo local",
   poema: "O amor é uma companhia.\nJá não sei andar só pelos caminhos,\nPorque os meus caminhos já não são só meus;",
   autor: "Alberto Caeiro",
-  historia: null as string | null,
+  historia: [
+    'O acaso tem lá seu senso de humor. Para apresentar dois unespianos, escolheu justamente um bar aonde nenhum dos dois planejava ir.',
+    'Victória, libriana. Flávio, geminiano. A gente sempre viu o mundo de jeitos bem diferentes. Aos poucos, fomos descobrindo que, de mãos dadas, dava pra ver a paisagem dos dois lados do caminho.',
+    'Nosso primeiro encontro não estava nos planos. Hoje, quando a gente faz planos, o outro está em todos eles.',
+    'E no mais bonito deles estão vocês.',
+  ].join('\n\n'),
   endereco: "Estrada Municipal Santo Antônio, 270 · Jardim Sandra II",
   mapaUrl: "https://share.google/L0x8K9IaHNxRe33Fl",
   mapaEmbedUrl: "https://www.google.com/maps?" + new URLSearchParams({ q: "Sítio Della Torre, Estrada Municipal Santo Antônio, 270, Mairiporã - SP", output: "embed" }),
   instagramUrl: "https://www.instagram.com/sitiodellatorre/",
 
+  contato: 'contato@casamento-flavio-victoria.com.br',
+  coordenadasEntrada: null as string | null,
   prazoPresenca: null as string | null,
 } as const;
 
 export const secoes = [
   { id: "historia", titulo: "Nossa história" },
   { id: "casamento", titulo: "O casamento" },
-  { id: "orientacoes", titulo: "Orientações" },
+  { id: "presenca", titulo: "Presença" },
+  { id: "como-chegar", titulo: "Como chegar" },
+  { id: "orientacoes", titulo: "Guia do convidado" },
   { id: "presentes", titulo: "Presentes" },
-  { id: "presenca", titulo: "Confirmar presença" },
 ] as const;
 
-export const hoteisIndicados: readonly { nome: string; reserva: string; contato?: string; trajeto?: string }[] = [];
+// A ordem identifica hotel1 e hotel2 nos cadastros de transporte, não a sequência de embarque.
+export const hoteisIndicados: readonly {
+  nome: string;
+  endereco: string;
+  plataforma: string;
+  reserva: string;
+  whatsapp: string;
+}[] = [
+  {
+    nome: 'Spinn Mairiporã',
+    endereco: 'Alameda Dona Sinharinha Passarella, 50, Cidade Jardim',
+    plataforma: 'Hoteis.com',
+    reserva: 'https://www.hoteis.com/ho3843675360/spinn-mairipora-by-easy-hoteis/',
+    whatsapp: '(11) 99819-6372',
+  },
+  {
+    nome: 'Graal Inn Mairiporã',
+    endereco: 'Rodovia Fernão Dias, km 61,5',
+    plataforma: 'Booking.com',
+    reserva: 'https://www.booking.com/hotel/br/graal-inn-mairipora.html',
+    whatsapp: '(11) 94766-0013',
+  },
+];
 
 export const orientacoes = [
   {
@@ -42,11 +72,17 @@ export const orientacoes = [
   },
   {
     id: "transporte",
-    titulo: "Como chegar",
-    destaque: casamento.endereco,
+    titulo: "Carro e estacionamento",
+    destaque: "Estacionamento pago no próprio DellaTorres Eventos",
     paragrafos: [
-      "Para quem vem de carro, o acesso é pela Rodovia Fernão Dias. Há estacionamento pago no local. Se forem beber, que tal combinar uma carona ou usar um carro de aplicativo?",
-      "A van fará o trajeto de ida e volta entre os dois hotéis indicados e o DellaTorres Eventos. Vamos publicar aqui os pontos de embarque, os horários e como solicitar lugar.",
+      "Para quem vem de carro, o acesso é pela Rodovia Fernão Dias. Se forem beber, que tal combinar uma carona ou usar um carro de aplicativo?",
+    ],
+  },
+  {
+    id: 'van', titulo: 'Transporte de van', destaque: 'Ida e volta gratuitas entre os dois hotéis e a festa',
+    paragrafos: [
+      'Depois de confirmar a presença, entrem em Meu convite e indiquem quem pretende usar a van na ida, na volta ou nos dois trajetos. Isso nos ajuda a organizar as viagens, mas ainda não garante uma vaga.',
+      'Vamos divulgar os horários mais perto da festa. Em Meu convite, vocês poderão consultar os passageiros com lugar confirmado, os pontos de embarque e os horários de cada viagem.',
     ],
   },
   {
@@ -61,7 +97,7 @@ export const orientacoes = [
   {
     id: "familia",
     titulo: "Confirme sua presença",
-    destaque: "Até 10 de agosto de 2027",
+    destaque: "Uma resposta por família",
     paragrafos: [
       "Basta uma pessoa responder por todos que estão no mesmo convite. Abram o link enviado pelo WhatsApp ou, se receberam só o código, entrem na Área do convidado e informem o código depois do login.",
       "Se os planos mudarem, avisem a gente assim que puderem.",

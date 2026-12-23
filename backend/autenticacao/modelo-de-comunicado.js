@@ -1,10 +1,10 @@
 const escapar = valor => String(valor).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 export function montarComunicado({ template, subject, message }, destinatario, origin) {
-  const acesso = `${origin}/meu-convite`;
-  const titulos = { table: 'Sua mesa no nosso casamento', reminder: 'Lembrete de confirmação de presença', hotel: 'Hospedagem para o nosso casamento', van: 'Transporte para o nosso casamento', guide: 'Nosso casamento está chegando!', thanks: 'Obrigado por celebrar com a gente!' };
+  const acesso = `${origin}/meu-convite${destinatario.logistics?'#logistica':''}`;
+  const titulos = { change: 'Uma atualização sobre a festa', reconfirm: 'Confira novamente seu convite', table: 'Sua mesa no nosso casamento', reminder: 'Lembrete de confirmação de presença', hotel: 'Hospedagem para o nosso casamento', van: 'Transporte para o nosso casamento', guide: 'Nosso casamento está chegando!', thanks: 'Obrigado por celebrar com a gente!' };
   const titulo = Object.hasOwn(titulos,template) ? titulos[template] : subject;
-  const recado = template === 'table' ? `Vamos celebrar juntos! A mesa do seu convite é a ${destinatario.table_number}.` : template === 'reminder' ? 'Já sabe se vai celebrar com a gente? Entre no site para responder por sua família.' : '';
+  const recado = template === 'reconfirm' ? 'Atualizamos o cadastro da sua família. Por favor, revisem as respostas e confirmem novamente em Meu convite.' : template === 'table' ? `Vamos celebrar juntos! A mesa do seu convite é a ${destinatario.table_number}.` : template === 'reminder' ? 'Já sabe se vai celebrar com a gente? Entre no site para responder por sua família.' : '';
   const mesa = template === 'guide' && destinatario.table_number ? `Sua mesa: ${destinatario.table_number}. Confira a informação atualizada em Meu convite.` : '';
   const linhas = [`Olá, ${destinatario.label}!`, recado, message, mesa, 'Com carinho,\nVictória & Flávio'].filter(Boolean);
   const text = `${linhas.join('\n\n')}\n\nMeu convite: ${acesso}`;

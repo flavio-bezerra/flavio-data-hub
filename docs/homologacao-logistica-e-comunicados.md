@@ -26,7 +26,7 @@ Ensaio local de 23/12/2026: PHP 8.2 e MariaDB descartável sem SMTP, instalaçã
 
 ## Hotéis, rota e comunicação segmentada
 
-Preencha os dois hotéis em `src/features/casamento/conteudo.ts` (`hoteisIndicados`), com nome e link oficial HTTPS de reserva; contato e tempo de trajeto só depois de verificados. Até lá, a home mostra o aviso sem nomes fictícios e Meu convite mantém o hotel em campo livre. A van liga ambos os hotéis ao DellaTorres Eventos. Antes de publicar roteiro e instruções de reserva, confirmar pontos, horários, capacidade, ida/volta e procedimento de solicitação. Não tratar a resposta de interesse como vaga reservada.
+Confira os links de reserva (Spinn Mairiporã no Hoteis.com e Graal Inn Mairiporã no Booking.com), inclusive no celular, e os destinos de WhatsApp na home, sem reservar nem enviar mensagens. Em Meu convite, teste hospedagem no Spinn com embarque no Graal Inn, reabra a ficha e confira os dois campos independentes. Teste também Outro hotel e a opção de deixar o ponto em aberto. A van liga ambos os hotéis ao DellaTorres Eventos. Antes de publicar roteiro e instruções de reserva, confirmar pontos, horários, capacidade, ida/volta e procedimento de solicitação. Não tratar a resposta de interesse como vaga reservada.
 
 O painel separa públicos para hospedagem, van (considera exceção individual), guia final (mesa apenas se divulgada) e agradecimento. A mensagem operacional é revisada pelo administrador; o sistema não promete datas, vagas nem reservas. O modo individual de WhatsApp permite copiar o lembrete e marcar o contato. Na 009, a alternativa é exportar o lote e importar o retorno. O carimbo não é comprovante de envio, entrega ou leitura, nem histórico de conversas.
 

@@ -4,19 +4,23 @@ import { Button } from '@/components/ui/button';
 import { comprovanteDoConvite, detalhesDoConvite, pedirAoConvite } from './apiDeConvites';
 import ComprovanteDePresenca from './ComprovanteDePresenca';
 import HospedagemETransporte from './HospedagemETransporte';
+import SalvarData from './SalvarData';
+import ResumoDoConvite from './ResumoDoConvite';
+import GuiaDoCasamento from './GuiaDoCasamento';
 
 const resposta = z.object({ ok: z.literal(true), receipt: comprovanteDoConvite });
 const dataDoPrazo = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Sao_Paulo' });
 
 export default function CadastroDaFamilia({ dados, csrf, recarregar }: { dados: z.output<typeof detalhesDoConvite>; csrf: string; recarregar: () => void }) {
-  const { group, guests } = dados;
+  const [atual,atualizar]=useState(dados);
+  const { group, guests } = atual;
   const [pessoas, setPessoas] = useState(guests.map(p => ({ id: p.id, revision: p.revision, full_name: p.display_name, phone: p.contact_phone ?? '', attendance: p.attendance })));
   const [telefone, setTelefone] = useState(group.contact_phone ?? '');
   const [etapa, setEtapa] = useState<'preencher' | 'revisar' | 'comprovante'>(group.receipt ? 'comprovante' : 'preencher');
   const [recibo, setRecibo] = useState(group.receipt);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState('');
-  const [precisaRecarregar, setPrecisaRecarregar] = useState(false);
+  const faltantes=pessoas.filter(p=>p.attendance==='pending'||!p.full_name.trim().includes(' '));
   const titulo = useRef<HTMLHeadingElement>(null);
   const mudouEtapa = useRef(false);
   useEffect(() => { if (mudouEtapa.current) titulo.current?.focus(); }, [etapa]);
@@ -29,20 +33,30 @@ export default function CadastroDaFamilia({ dados, csrf, recarregar }: { dados: 
     setErro(''); setOcupado(true);
     try {
       const { receipt } = await pedirAoConvite('confirmacoes', csrf, { group_id: group.id, contact_phone: telefone.trim(), responses: pessoas }, resposta);
-      setRecibo(receipt); setPrecisaRecarregar(true); mudarEtapa('comprovante');
+      setRecibo(receipt); mudarEtapa('comprovante');
+      window.dispatchEvent(new Event('logistica-salva'));
     } catch (e) { setErro(e instanceof Error ? e.message : 'Não foi possível confirmar.'); }
     finally { setOcupado(false); }
   }
   return <section className="space-y-5">
     <h2 ref={titulo} tabIndex={-1} className="font-display text-3xl outline-none">{etapa === 'revisar' ? 'Revise suas respostas' : group.label}</h2>
-    <p className="rounded border p-3 text-sm" role="status">{recibo ? 'Resposta registrada. Seu comprovante está disponível nesta página.' : fechado ? 'Prazo encerrado. Nenhum comprovante foi emitido para este convite.' : 'Falta confirmar a presença do grupo.'}</p>
+    <p className="rounded border p-3 text-sm" role="status">{recibo ? etapa!=='comprovante'?'Sua resposta anterior continua valendo até salvar a nova.':presentes?'Resposta registrada. Esperamos vocês na festa!':'Obrigado por avisar. Vamos sentir a falta de vocês!'  : fechado ? 'Prazo encerrado. Nenhum comprovante foi emitido para este convite.' : 'Falta confirmar a presença do grupo.'}</p>
     {prazo && <p className="text-sm text-muted-foreground">{fechado ? 'Prazo encerrado em' : 'Você pode alterar até'} {dataDoPrazo.format(prazo)} (horário de São Paulo).</p>}
     {erro && <p role="alert" className="text-destructive">{erro}</p>}
     {etapa === 'comprovante' && recibo && <>
+      <ResumoDoConvite dados={atual} ids={pessoas.filter(p=>p.attendance==='yes').map(p=>p.id)}/>
+      {presentes>0&&<GuiaDoCasamento key={recibo.protocol} id={group.id} csrf={csrf} protocolo={recibo.protocol}/>}
       <ComprovanteDePresenca protocolo={recibo.protocol} data={recibo.confirmed_at} grupo={group.label} pessoas={pessoas.map(p => ({ id: p.id, nome: p.full_name, presente: p.attendance === 'yes' }))} />
-      {group.table_number && presentes > 0 && <p className="rounded border p-3">Mesa da família: <strong>{group.table_number}</strong></p>}
-      {presentes > 0 && <HospedagemETransporte dados={dados} presentes={pessoas.filter(p => p.attendance === 'yes')} csrf={csrf} />}
-      {!fechado && <Button variant="outline" onClick={() => precisaRecarregar ? recarregar() : mudarEtapa('preencher')}>{precisaRecarregar ? 'Recarregar cadastro' : 'Editar confirmação'}</Button>}
+      {!fechado && <Button variant="outline" disabled={ocupado} onClick={async()=>{
+        setOcupado(true);setErro('');
+        try{
+          const novo=await pedirAoConvite('convites',csrf,{action:'read',group_id:group.id},detalhesDoConvite);
+          if(novo.group.receipt?.protocol!==recibo.protocol||(novo.group.deadline&&Date.parse(novo.group.deadline)<=Date.now())){recarregar();return;}
+          atualizar(novo);setTelefone(novo.group.contact_phone??'');setPessoas(novo.guests.map(p=>({id:p.id,revision:p.revision,full_name:p.display_name,phone:p.contact_phone??'',attendance:p.attendance})));mudarEtapa('preencher');
+        }catch(e){setErro(e instanceof Error?e.message:'Não foi possível abrir a edição.');}finally{setOcupado(false);}
+      }}>Editar minha resposta</Button>}
+      {presentes > 0 && <SalvarData/>}
+      {presentes > 0 && <HospedagemETransporte dados={atual} presentes={pessoas.filter(p => p.attendance === 'yes')} csrf={csrf} aoSalvar={atualizar}/>}
     </>}
     {etapa === 'preencher' && !fechado && <form className="space-y-4" onSubmit={evento => {
       evento.preventDefault(); const revisadas = pessoas.map(p => ({ ...p, full_name: p.full_name.trim().replace(/\s+/gu, ' ') }));
@@ -50,6 +64,8 @@ export default function CadastroDaFamilia({ dados, csrf, recarregar }: { dados: 
       setPessoas(revisadas); mudarEtapa('revisar');
     }}>
       <p>Confira o nome completo e a presença de cada pessoa. O telefone individual é opcional.</p>
+      <p aria-live="polite"><strong>{pessoas.length-faltantes.length} de {pessoas.length} revisados</strong>{faltantes.length?` · Falta revisar: ${faltantes.map(p=>p.full_name||`Pessoa ${pessoas.indexOf(p)+1}`).join(', ')}`:''}</p>
+      <progress className="w-full" value={pessoas.length-faltantes.length} max={pessoas.length||1} aria-label="Cadastro da família"/>
       {group.responsible_email && <p className="break-words text-sm">E-mail do responsável: <strong>{group.responsible_email}</strong></p>}
       {pessoas.map((p, i) => <fieldset key={p.id} className="linha-da-familia">
         <legend className="rubrica-do-convite pr-3">Pessoa {i + 1}</legend>

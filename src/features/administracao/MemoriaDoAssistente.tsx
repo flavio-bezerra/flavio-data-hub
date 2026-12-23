@@ -57,8 +57,12 @@ function Editor({ csrf }: { csrf: string }) {
   useEffect(() => {
     if (!dirty) return;
     const aviso = (evento: BeforeUnloadEvent) => { evento.preventDefault(); evento.returnValue = ''; };
+    const protegerMenu=(event:MouseEvent)=>{
+      if(event.target instanceof Element && event.target.closest('.indice nav a')&&!window.confirm('Descartar as alterações da memória?'))event.preventDefault();
+    };
+    document.addEventListener('click',protegerMenu,true);
     window.addEventListener('beforeunload', aviso);
-    return () => window.removeEventListener('beforeunload', aviso);
+    return () => {window.removeEventListener('beforeunload', aviso);document.removeEventListener('click',protegerMenu,true);};
   }, [dirty]);
 
   async function executar(acao: 'save' | 'publish' | 'preview' | 'read') {
@@ -86,7 +90,7 @@ function Editor({ csrf }: { csrf: string }) {
 
   return <main className="admin-assistente space-y-5">
     <Link to="/administracao" className="underline" onClick={e => { if (dirty && !window.confirm('Sair sem salvar as alterações da memória?')) e.preventDefault(); }}>← Painel da organização</Link>
-    <header><h1>Memória e logística</h1><p>Controle o que o assistente pode consultar. Publicar conteúdo não ativa o chat.</p></header>
+    <header><h1>Assistente IA</h1><p>Controle o que o assistente pode consultar. Publicar conteúdo não ativa o chat.</p></header>
     <nav aria-label="Memória e logística" className="flex flex-wrap gap-2">
       <button type="button" aria-pressed={view === 'memoria'} onClick={() => setView('memoria')}>Memória do assistente</button>
       <button type="button" aria-pressed={view === 'logistica'} onClick={() => setView('logistica')}>Logística da festa</button>

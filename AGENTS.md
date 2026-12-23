@@ -11,6 +11,8 @@ Comece por [estado atual](docs/estado-atual.md) e [mapa por tarefa](docs/mapa-do
 | API, SQL, envio | agents/backend.md, agents/banco-de-dados.md, docs/contratos-api.md | permissões, concorrência, simulação e plano de ensaio |
 | Jornada 008 e campanhas | [agente de comunicação](agents/comunicacao.md), [manual](docs/processos-da-organizacao.md) | ativação sem RSVP, retomada, fila sem SMTP, van e check-in |
 | Distribuição 009 | [CSV de entrada](docs/instrucoes-ia-lista.md), [contrato de lote](docs/distribuicao-whatsapp.md), [agente de envio](WHATSAPP_AGENT.md) | separar cadastro por pessoa de emissão por família e retorno por lote |
+| Experiência 010 | [Fases e jornada pública](docs/fases-do-casamento.md) | prévia, conflito, retorno ao convite, sigilo e build sem originais |
+| Guia e pendências 011 | [Guia digital e central](docs/guia-digital.md) | resposta vigente, visibilidade, impressão isolada, permissão e conflito entre administradores |
 | Entrega | agents/testes.md, agents/publicacao.md | separar executado, pendente e alteração externa |
 
 Ao mudar uma regra, atualize o guia de domínio e um cenário de regressão na mesma entrega. Descreva nas notas finais o que ficou apenas local.

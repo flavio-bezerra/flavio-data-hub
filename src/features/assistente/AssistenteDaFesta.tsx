@@ -68,5 +68,5 @@ export default function AssistenteDaFesta(){
   ) : estado === 'indisponivel' ? (
     <><p role="alert">Não foi possível consultar seu convite.</p><button className="chat-acesso-link" onClick={() => { setAcessoAoConvite(undefined); setRevisao(x => x + 1); }}>Tentar novamente</button></>
   ) : estado === 'vinculado' ? null : <p role="status">Verificando seu convite…</p>;
- return <><button type="button" className="chat-abrir" aria-haspopup="dialog" aria-label="Abrir assistente da festa" title="Assistente da festa" onClick={()=>{setAcessoAoConvite(undefined);setRevisao(x => x + 1);setOpen(true);}}><MessageCircle size={26} aria-hidden="true" /></button>{(open||retomando)&&<PainelDoChat acesso={acesso} messages={messages} sources={sources} onSend={text=>void send(text)} onClose={close} busy={busy} error={error}/>}</>;
+ return <><button type="button" className="chat-abrir" aria-haspopup="dialog" aria-label="Abrir assistente da festa" title="Assistente da festa" onClick={()=>{setAcessoAoConvite(undefined);setRevisao(x => x + 1);setOpen(true);}}><MessageCircle size={21} aria-hidden="true" /> Assistente da festa</button>{(open||retomando)&&<PainelDoChat acesso={acesso} messages={messages} sources={sources} onSend={text=>void send(text)} onClose={close} busy={busy} error={error}/>}</>;
 }
